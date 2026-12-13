@@ -97,11 +97,8 @@ function Hero() {
 function Ledger() {
   return (
     <section aria-labelledby="ledger-title" className="mt-10 max-w-[40rem] rounded-paper border-[1.5px] border-line bg-surface">
-      <h2 id="ledger-title" className="flex flex-wrap items-baseline gap-x-3 border-b-[1.5px] border-line px-4 py-2.5 font-display text-lg font-semibold sm:px-5">
+      <h2 id="ledger-title" className="border-b-[1.5px] border-line px-4 py-2.5 font-display text-lg font-semibold sm:px-5">
         Built for real businesses
-        <span lang="gu" className="font-medium text-muted">
-          ખાતાવહી
-        </span>
       </h2>
       <ol>
         {realUse.map((entry) => (
@@ -124,14 +121,11 @@ function Ledger() {
   );
 }
 
-function Section({ id, title, script, intro, children }: { id: string; title: string; script: string; intro?: string; children: ReactNode }) {
+function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="border-t-[1.5px] border-line py-14 sm:py-16">
-      <h2 id={`${id}-title`} className="flex flex-wrap items-baseline gap-x-3 font-display text-[1.875rem] font-bold leading-[1.15]">
+      <h2 id={`${id}-title`} className="font-display text-[1.875rem] font-bold leading-[1.15]">
         {title}
-        <span lang="gu" className="text-xl font-semibold text-muted">
-          {script}
-        </span>
       </h2>
       {intro && <p className="mt-2 max-w-[38rem] text-muted">{intro}</p>}
       <div className="mt-8">{children}</div>
@@ -154,7 +148,7 @@ function Tags({ items, label }: { items: string[]; label: string }) {
 function Projects() {
   const [featured, ...rest] = projects;
   return (
-    <Section id="projects" title="Selected projects" script="કામ" intro="Products I've designed and built end to end, for myself, an employer and a client.">
+    <Section id="projects" title="Selected projects" intro="Products I've designed and built end to end, for myself, an employer and a client.">
       <ProjectCard project={featured} featured />
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         {rest.map((p) => (
@@ -210,7 +204,7 @@ function ProjectCard({ project: p, featured = false }: { project: Project; featu
 
 function Experience() {
   return (
-    <Section id="experience" title="Experience" script="અનુભવ">
+    <Section id="experience" title="Experience">
       <ol>
         {experience.map((job) => (
           <li
@@ -238,7 +232,7 @@ function Experience() {
 
 function Education() {
   return (
-    <Section id="education" title="Education and credentials" script="અભ્યાસ">
+    <Section id="education" title="Education and credentials">
       <div className="grid gap-10 md:grid-cols-2">
         <div>
           <h3 className="font-display text-lg font-semibold text-muted">Education</h3>
@@ -289,7 +283,7 @@ function Education() {
 
 function Skills() {
   return (
-    <Section id="skills" title="Skills" script="આવડત">
+    <Section id="skills" title="Skills">
       <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
         {skills.map((s) => (
           <div key={s.group} className="border-t border-border pt-3">
@@ -304,7 +298,7 @@ function Skills() {
 
 function Contact() {
   return (
-    <Section id="contact" title="Let's talk" script="વાત કરીએ">
+    <Section id="contact" title="Let's talk">
       <p className="max-w-[38rem] text-[1.3125rem] leading-[1.45]">
         I&apos;m open to full-stack and back-end roles. The quickest way to reach me is by email.
       </p>

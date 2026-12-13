@@ -49,7 +49,7 @@
   --color-on-accent: var(--on-accent);
   --color-line: var(--line);
   --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-display: var(--font-display-gu), var(--font-display-dev), var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-body), system-ui, sans-serif;
   --font-mono: var(--font-ledger), ui-monospace, monospace;
   --radius-paper: 3px;
   --radius-stamp: 6px;

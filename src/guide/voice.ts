@@ -54,9 +54,38 @@ if (supported()) {
   });
 }
 
+/** Words the engines get wrong, written the way they should sound. Speech only: the page is unchanged. */
+const SAY: [RegExp, string][] = [
+  [/\b([A-Za-z]+)\.js\b/g, "$1 J S"], // Next.js, Node.js
+  [/\b([A-Za-z]+)\.ts\b/g, "$1 T S"],
+  [/\bU\.?S\.?A\.?(?=\W|$)/g, "U S A"],
+  [/\bU\.S\.?(?=\W|$)/g, "U S"],
+  [/\bUS\b/g, "U S"],
+  [/\be\.g\./gi, "for example"],
+  [/\bi\.e\./gi, "that is"],
+  [/\bJSON\b/g, "jason"],
+  [/\bOAuth\b/g, "oh auth"],
+];
+
+/**
+ * How the guide should sound. Known short forms are spelled out; any other word written in
+ * capitals (AWS, CRM, SDK, AI) is read letter by letter instead of as a made-up word.
+ */
+export function forSpeech(text: string) {
+  let out = text;
+  for (const [pattern, say] of SAY) out = out.replace(pattern, say);
+  // Capitals, optionally with a lowercase plural: AWS, CRM, APIs.
+  out = out.replace(/\b([A-Z]{2,6})(s?)\b/g, (_, caps: string, plural: string) => caps.split("").join(" ") + (plural ? "'s" : ""));
+  return out;
+}
+
 /** Sentences, so no single utterance runs long enough for Chrome to cut it off. */
 function sentences(text: string) {
-  return (text.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) ?? [text]).map((s) => s.trim()).filter(Boolean);
+  // Split only where a sentence really ends: punctuation followed by a space or the end.
+  return text
+    .split(/(?<=[.!?]["')\]]*)\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 /** Read the text aloud, replacing anything already being read. Call it from a tap or click. */
@@ -66,7 +95,7 @@ export function speak(text: string) {
   synth.cancel();
   synth.resume(); // Chrome can leave the queue paused after a cancel.
   const voice = pickVoice();
-  for (const part of sentences(text)) {
+  for (const part of sentences(forSpeech(text))) {
     const u = new SpeechSynthesisUtterance(part);
     if (voice) {
       u.voice = voice;

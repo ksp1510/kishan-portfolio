@@ -6,16 +6,16 @@ duration in the code comes from here, through the tokens in `src/app/globals.css
 ## Theses (validated 2026-12-13)
 
 **Visual.** The portfolio as a *bahi khata*, the red cloth-bound account book Gujarati shops
-keep: warm ledger paper ruled with a red margin, each project an entry written in a round hand
-that draws Latin and Gujarati alike, and an indigo rubber stamp on every tool a real business
+keep: warm ledger paper ruled with a red margin, each project an entry written in a round
+hand, and an indigo rubber stamp on every tool a real business
 used. Madder red marks what you can click; stamp indigo marks real use. Flat, ink-bordered
 components with block-printed shadows. Light is the paper; dark is the lamp-lit ledger.
 
 **First screen.** Name, role and headline on the left, then a ledger titled "Built for real
 businesses" listing the Loan Application Tracker (20–50 applications, ~10 h a week saved,
 *shipped*), Waitlist Automation (a midwifery practice, *delivered*) and Meeting Recorder
-(Gujarati and English transcripts, *in pilot*). The 3D avatar guide on the right greets in
-English, Gujarati and Hindi. On narrow screens the ledger rows stack (fact under its project
+(Gujarati and English transcripts, *in pilot*). The 3D avatar guide on the right says hi.
+The site is written in English only (no Gujarati or Hindi script, decided 2026-12-13). On narrow screens the ledger rows stack (fact under its project
 name, stamp beside the name) and the avatar follows the ledger. Everything is visible at rest.
 
 **Interaction.** Quick and tactile, 140–260 ms. Buttons press into their printed shadow; links
@@ -27,7 +27,7 @@ adds the landing. Reduced motion: the stamp is simply there.
 
 **Allowed patterns:** ledger paper ground and ruled lines; a red double margin rule; indigo
 stamps for real-use facts; hard offset ink shadows on buttons; dates in a mono column (dates
-only); short Gujarati and Hindi words beside English headings; the avatar's idle loop.
+only); the avatar's idle loop.
 
 **Forbidden:** parallax, scroll-jacking, fade-up on every section, blur or glass, glows,
 blurred blobs, gradient text, looping animation other than the avatar's idle.
@@ -52,7 +52,7 @@ blurred blobs, gradient text, looping animation other than the avatar's idle.
 
 | Role | Face | Size / line | Weight |
 |---|---|---|---|
-| display | Baloo Bhai 2 (Gujarati + Latin), Baloo 2 for Devanagari | clamp(2.5rem, 6vw, 4rem) / 1.02 | 700 |
+| display | Baloo Bhai 2 (Latin subset) | clamp(2.5rem, 6vw, 4rem) / 1.02 | 700 |
 | title | Baloo Bhai 2 | 1.875rem / 1.15 | 700 |
 | entry | Baloo Bhai 2 | 1.3125rem / 1.25 | 600 |
 | lead | Hind Vadodara | 1.3125rem / 1.45 | 400 |
@@ -87,7 +87,7 @@ and `ui-monospace, monospace`. Mono is for dates and stamps only.
 - **Ink link**: madder, underline drawn from the left on hover.
 - **Ledger entry**: date column (mono), entry name (Baloo), fact (pencil), stamp on the right.
 - **Stamp**: mono uppercase 12px, 2px indigo border, radius 6px, rotated −4°.
-- **Section heading**: title plus a short script word in pencil (`lang="gu"`).
+- **Section heading**: the English title alone.
 - **Tag**: accent-soft pill.
 - **Guide bubble**: surface, ink border, radius 14px, block shadow.
 

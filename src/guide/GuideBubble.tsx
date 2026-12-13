@@ -60,11 +60,7 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
       )}
 
       {!stop && (
-        <p className="mb-1 flex flex-wrap gap-x-3 font-display text-xl font-semibold leading-tight">
-          <span>Hi</span>
-          <span lang="gu">નમસ્તે</span>
-          <span lang="hi">नमस्ते</span>
-        </p>
+        <p className="mb-1 font-display text-xl font-semibold leading-tight">Hi</p>
       )}
 
       {/* Screen readers get the whole line at once; the typing effect is visual only. */}
