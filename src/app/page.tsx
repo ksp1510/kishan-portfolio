@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import GuideDock from "@/guide/GuideDock";
+import GuideProvider from "@/guide/GuideProvider";
+import HeroGuide from "@/guide/HeroGuide";
 import { certifications, education, experience, profile, type Project, projects, publications, skills } from "@/content";
 
 const nav = [
@@ -11,7 +14,7 @@ const nav = [
 
 export default function Home() {
   return (
-    <>
+    <GuideProvider>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-background"
@@ -30,7 +33,8 @@ export default function Home() {
       <footer className="mx-auto max-w-5xl px-5 py-10 text-sm text-muted sm:px-8">
         © {new Date().getFullYear()} {profile.name}
       </footer>
-    </>
+      <GuideDock />
+    </GuideProvider>
   );
 }
 
@@ -59,32 +63,35 @@ function Header() {
 
 function Hero() {
   return (
-    <section aria-labelledby="intro" className="py-16 sm:py-24">
-      <p className="font-mono text-sm text-accent">
-        {profile.role} · {profile.location}
-      </p>
-      <h1 id="intro" className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl">
-        {profile.name}
-      </h1>
-      <p className="mt-5 max-w-2xl text-xl leading-relaxed sm:text-2xl">{profile.headline}</p>
-      <div className="mt-6 max-w-2xl space-y-3 leading-relaxed text-muted">
-        {profile.summary.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
-      </div>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <a href="#projects" className="rounded-md bg-accent px-4 py-2 font-medium text-background hover:opacity-90">
-          See my work
-        </a>
-        <a href={`mailto:${profile.email}`} className="rounded-md border border-border px-4 py-2 font-medium hover:bg-border/50">
-          Email me
-        </a>
-        {profile.links.map((l) => (
-          <a key={l.href} href={l.href} className="rounded-md border border-border px-4 py-2 font-medium hover:bg-border/50">
-            {l.label}
+    <section aria-labelledby="intro" className="grid items-center gap-8 py-12 sm:py-20 lg:grid-cols-[1fr_auto] lg:gap-12">
+      <div>
+        <p className="font-mono text-sm text-accent">
+          {profile.role} · {profile.location}
+        </p>
+        <h1 id="intro" className="mt-3 text-4xl font-semibold tracking-tight sm:text-6xl">
+          {profile.name}
+        </h1>
+        <p className="mt-5 max-w-2xl text-xl leading-relaxed sm:text-2xl">{profile.headline}</p>
+        <div className="mt-6 max-w-2xl space-y-3 leading-relaxed text-muted">
+          {profile.summary.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a href="#projects" className="rounded-md bg-accent px-4 py-2 font-medium text-background hover:opacity-90">
+            See my work
           </a>
-        ))}
+          <a href={`mailto:${profile.email}`} className="rounded-md border border-border px-4 py-2 font-medium hover:bg-border/50">
+            Email me
+          </a>
+          {profile.links.map((l) => (
+            <a key={l.href} href={l.href} className="rounded-md border border-border px-4 py-2 font-medium hover:bg-border/50">
+              {l.label}
+            </a>
+          ))}
+        </div>
       </div>
+      <HeroGuide />
     </section>
   );
 }
