@@ -4,6 +4,7 @@ import GuideProvider from "@/guide/GuideProvider";
 import HeroGuide from "@/guide/HeroGuide";
 import ContactForm from "@/components/ContactForm";
 import Stamp from "@/components/Stamp";
+import { SITE_URL } from "@/site";
 import { certifications, education, experience, profile, type Project, projects, publications, realUse, skills } from "@/content";
 
 const nav = [
@@ -14,9 +15,34 @@ const nav = [
   { href: "#contact", label: "Contact" },
 ];
 
+/**
+ * Tells search engines who this page is about, so a search for the name finds the site and
+ * the profiles that belong with it. Built from the same content the page shows.
+ */
+function PersonData() {
+  const person = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: profile.name,
+    alternateName: profile.shortName,
+    url: SITE_URL,
+    jobTitle: profile.role,
+    description: profile.headline,
+    address: { "@type": "PostalAddress", addressLocality: profile.location.split(",")[0], addressCountry: "IN" },
+    worksFor: { "@type": "Organization", name: experience[0].company },
+    alumniOf: education.map((e) => ({ "@type": "CollegeOrUniversity", name: e.school })),
+    hasCredential: certifications.map((c) => ({ "@type": "EducationalOccupationalCredential", name: c.name })),
+    knowsAbout: skills.flatMap((g) => g.items).slice(0, 20),
+    sameAs: profile.links.map((l) => l.href),
+  };
+  // JSON in a script tag: "<" is escaped so no text in it can close the tag early.
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }} />;
+}
+
 export default function Home() {
   return (
     <GuideProvider>
+      <PersonData />
       <a
         href="#main"
         className="btn sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50"

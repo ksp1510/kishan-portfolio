@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Baloo_Bhai_2, Hind_Vadodara, IBM_Plex_Mono } from "next/font/google";
 import { profile } from "@/content";
 import "./globals.css";
+import { SITE_URL } from "@/site";
 
 // Baloo Bhai 2: rounded, hand-lettered display type.
 const display = Baloo_Bhai_2({ variable: "--font-display-face", subsets: ["latin"], weight: ["600", "700"], display: "swap" });
@@ -11,7 +12,7 @@ const ledger = IBM_Plex_Mono({ variable: "--font-ledger", subsets: ["latin"], we
 const description = `${profile.role} in ${profile.location}. ${profile.headline}`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://patelkishan.me"),
+  metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
   title: `${profile.name} · ${profile.role}`,
   description,
