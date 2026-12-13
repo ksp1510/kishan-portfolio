@@ -109,6 +109,20 @@ export function speak(text: string) {
   }
 }
 
+/**
+ * Unlock speech for later, from inside a tap. Phones only allow speech that starts in a user
+ * gesture; once a (silent) utterance has started that way, the page may speak later on its
+ * own, for example when the guide reaches a signboard.
+ */
+let primed = false;
+export function primeSpeech() {
+  if (!supported() || primed) return;
+  primed = true;
+  const u = new SpeechSynthesisUtterance(" ");
+  u.volume = 0;
+  window.speechSynthesis.speak(u);
+}
+
 export function stopSpeaking() {
   if (supported()) window.speechSynthesis.cancel();
 }

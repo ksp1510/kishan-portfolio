@@ -105,3 +105,22 @@ and `ui-monospace, monospace`. Mono is for dates and stamps only.
   down, with 6° of upper-body turn, damped (settles in about 0.4s); back to the front when the
   pointer leaves, and never on touch.
 - **Reduced motion:** the idle pose is held still; no gestures, no following.
+
+## The road tour (2026-12-13)
+
+- "Show me around" opens a full-screen road; the scroll tour remains only where there is no
+  WebGL or the visitor prefers reduced motion.
+- One signboard per stop, painted as a ledger page (number, heading, ruled rows, dates, stamps)
+  from content.ts in the page's own fonts; boards are paper and ink in both themes.
+- Ground and road are flat, unlit page colours; fog fades the road into the page colour.
+- He walks at his stride speed (from walk.json) so his feet stay planted, eases in and out of
+  each stop, turns to the visitor, gestures, and only then speaks; jumps of more than one stop cut
+  behind a 450ms paper fade.
+- Phones: fewer trees, smaller boards, lower resolution, a wider lens in portrait.
+
+## Contact form
+
+- One question at a time (name, email, topic, message), each sliding in over 260ms from the side
+  it was reached from; a madder progress rule; ends with the "received" stamp.
+- Sent by /api/contact through Resend; a hidden field, a minimum fill time and a rate limit turn
+  away bots. The email address stays on the page as a fallback.

@@ -7,7 +7,7 @@ import Stage from "./Stage";
 
 /** The full-size avatar in the hero. Once it scrolls out of view, the docked guide takes over. */
 export default function HeroGuide() {
-  const { heroVisible, setHeroVisible, step, gesture, cue } = useGuide();
+  const { heroVisible, setHeroVisible, step, gesture, cue, road } = useGuide();
   const slot = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function HeroGuide() {
       </div>
       <div ref={slot} className="relative -mt-2 h-[360px] w-[280px] sm:h-[420px] sm:w-[320px]">
         <div className="relative h-full w-full">
-          {heroVisible && <Stage framing="full" gesture={heroGesture} cue={step === null ? 0 : cue} />}
+          {heroVisible && !road && <Stage framing="full" gesture={heroGesture} cue={step === null ? 0 : cue} />}
         </div>
       </div>
     </div>

@@ -11,7 +11,7 @@ const AvatarStage = dynamic(() => import("./AvatarStage"), {
 });
 
 let webgl: boolean | null = null;
-function hasWebGL() {
+export function hasWebGL() {
   if (webgl === null) {
     try {
       const canvas = document.createElement("canvas");
@@ -27,7 +27,7 @@ function hasWebGL() {
 const noop = () => () => {};
 
 /** Keeps a failing 3D scene from taking the whole page down with it. */
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };

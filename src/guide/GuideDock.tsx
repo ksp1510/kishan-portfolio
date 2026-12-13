@@ -7,9 +7,9 @@ import Stage from "./Stage";
 
 /** The avatar that follows the visitor down the page once the hero is out of view. */
 export default function GuideDock() {
-  const { heroVisible, step, gesture, cue, minimized, setMinimized, start, end } = useGuide();
+  const { heroVisible, step, gesture, cue, minimized, setMinimized, start, end, road } = useGuide();
   const touring = step !== null;
-  const shown = !heroVisible;
+  const shown = !heroVisible && !road;
 
   if (minimized && !touring) {
     return (

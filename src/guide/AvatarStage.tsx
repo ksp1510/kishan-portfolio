@@ -8,12 +8,12 @@ import { type AnimationAction, type Bone, Euler, type Group, LoopOnce, LoopRepea
 import { SkeletonUtils } from "three-stdlib";
 import type { Gesture } from "./script";
 
-const BODY = "/models/model.glb";
+export const BODY = "/models/model.glb";
 // Rotation-only Mixamo clips (idle, look, greet, wave) on the same bone names as the body.
-const GESTURES = "/models/gestures.glb";
+export const GESTURES = "/models/gestures.glb";
 
 /** How long each one-off gesture holds before blending back to idle, in seconds. */
-const GESTURE_LENGTH: Record<Exclude<Gesture, "idle">, number> = { greet: 4.6, wave: 2.6, look: 4.2 };
+export const GESTURE_LENGTH: Record<Exclude<Gesture, "idle">, number> = { greet: 4.6, wave: 2.6, look: 4.2 };
 /** Blend times from MASTER.md: a gesture comes in over 450ms and goes back to idle over 600ms. */
 const BLEND_IN = 0.45;
 const BLEND_OUT = 0.6;
@@ -191,7 +191,7 @@ function Avatar({
  * ones; the studio panels stand in for the old "studio" HDR so he reads as he always has, and a
  * faint rim behind keeps the dark jacket's outline on the dark theme.
  */
-function Lighting() {
+export function Lighting() {
   return (
     <>
       <ambientLight intensity={0.6} />

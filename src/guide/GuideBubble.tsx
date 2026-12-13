@@ -18,23 +18,52 @@ function useTyped(text: string, key: number) {
     setShown(0);
     const started = performance.now();
     let frame = requestAnimationFrame(function tick(now) {
-      const count = Math.min(text.length, Math.floor(((now - started) / 1000) * CHARS_PER_SECOND));
+      const count = Math.min(
+        text.length,
+        Math.floor(((now - started) / 1000) * CHARS_PER_SECOND),
+      );
       setShown(count);
       if (count < text.length) frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
   }, [text, key]);
 
-  return { visible: text.slice(0, shown), done: shown >= text.length, finish: () => setShown(text.length) };
+  return {
+    visible: text.slice(0, shown),
+    done: shown >= text.length,
+    finish: () => setShown(text.length),
+  };
 }
 
-
-export default function GuideBubble({ tail = "right", className = "" }: { tail?: "right" | "bottom"; className?: string }) {
-  const { step, cue, start, next, back, end, voice, toggleVoice } = useGuide();
+export default function GuideBubble({
+  tail = "right",
+  className = "",
+}: {
+  tail?: "right" | "bottom" | "none";
+  className?: string;
+}) {
+  const {
+    step,
+    cue,
+    start,
+    next,
+    back,
+    end,
+    voice,
+    toggleVoice,
+    road,
+    arrived,
+    arrivedCue,
+  } = useGuide();
   const touring = step !== null;
   const stop = touring ? tour[step] : null;
-  const text = stop ? stop.text : welcome;
-  const typed = useTyped(text, cue);
+  const walking = road && touring && arrived !== step;
+  const text = stop
+    ? walking
+      ? `Walking to ${stop.title.toLowerCase()}…`
+      : stop.text
+    : welcome;
+  const typed = useTyped(text, road ? arrivedCue : cue);
   const last = touring && step === tour.length - 1;
 
   return (
@@ -49,7 +78,11 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
             {stop.title}, {(step ?? 0) + 1} of {tour.length}
           </p>
           <div className="flex items-center gap-1">
-            <IconButton label={voice ? "Turn voice off" : "Turn voice on"} pressed={voice} onClick={toggleVoice}>
+            <IconButton
+              label={voice ? "Turn voice off" : "Turn voice on"}
+              pressed={voice}
+              onClick={toggleVoice}
+            >
               {voice ? <SpeakerOn /> : <SpeakerOff />}
             </IconButton>
             <IconButton label="End the tour" onClick={end}>
@@ -60,7 +93,9 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
       )}
 
       {!stop && (
-        <p className="mb-1 font-display text-xl font-semibold leading-tight">Hi</p>
+        <p className="mb-1 font-display text-xl font-semibold leading-tight">
+          Hi
+        </p>
       )}
 
       {/* Screen readers get the whole line at once; the typing effect is visual only. */}
@@ -70,7 +105,7 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
       <p
         aria-hidden
         onClick={typed.finish}
-        className="min-h-[4.5rem] cursor-default text-[0.9375rem] leading-relaxed text-foreground"
+        className={`min-h-[4.5rem] cursor-default text-[0.9375rem] leading-relaxed ${walking ? "text-muted" : "text-foreground"}`}
       >
         {typed.visible}
       </p>
@@ -84,7 +119,7 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
               </button>
             )}
             <button type="button" onClick={next} className="btn">
-              {last ? "Finish" : "Next"}
+              {last ? (road ? "Write to me" : "Finish") : "Next"}
             </button>
           </>
         ) : (
@@ -94,17 +129,31 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
         )}
       </div>
 
-      <span
-        aria-hidden
-        className={`absolute h-3 w-3 rotate-45 border-line bg-surface ${
-          tail === "right" ? "-right-[8px] bottom-8 hidden border-r-[1.5px] border-t-[1.5px] sm:block" : "-bottom-[8px] left-1/2 -translate-x-1/2 border-b-[1.5px] border-r-[1.5px]"
-        }`}
-      />
+      {tail !== "none" && (
+        <span
+          aria-hidden
+          className={`absolute h-3 w-3 rotate-45 border-line bg-surface ${
+            tail === "right"
+              ? "-right-[8px] bottom-8 hidden border-r-[1.5px] border-t-[1.5px] sm:block"
+              : "-bottom-[8px] left-1/2 -translate-x-1/2 border-b-[1.5px] border-r-[1.5px]"
+          }`}
+        />
+      )}
     </div>
   );
 }
 
-function IconButton({ label, pressed, onClick, children }: { label: string; pressed?: boolean; onClick: () => void; children: React.ReactNode }) {
+function IconButton({
+  label,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string;
+  pressed?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -119,7 +168,16 @@ function IconButton({ label, pressed, onClick, children }: { label: string; pres
   );
 }
 
-const iconProps = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const iconProps = {
+  width: 16,
+  height: 16,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
 
 function SpeakerOn() {
   return (

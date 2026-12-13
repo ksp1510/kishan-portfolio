@@ -223,3 +223,130 @@ section[id] {
     transition: none;
   }
 }
+
+/* Contact form: one question at a time, sliding in from the side it was reached from. */
+.contact-card {
+  position: relative;
+  max-width: 40rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-paper);
+  background: var(--surface);
+  box-shadow: var(--shadow-block);
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .contact-card {
+    padding: 1.5rem 2rem 2rem;
+  }
+}
+.contact-progress {
+  height: 3px;
+  margin: 0.25rem 0 1.5rem;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.contact-progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform var(--dur-stamp) var(--ease-out);
+}
+.contact-step {
+  animation: contact-in var(--dur-stamp) var(--ease-out) both;
+}
+.contact-step[data-direction="back"] {
+  animation-name: contact-in-back;
+}
+@keyframes contact-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes contact-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+.contact-question {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.contact-input {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.5rem 0.125rem;
+  border: 0;
+  border-bottom: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 1.25rem;
+  transition: border-color var(--dur-hover) var(--ease-out);
+}
+.contact-input:focus {
+  outline: none;
+  border-bottom-color: var(--stamp);
+  box-shadow: 0 1.5px 0 var(--stamp);
+}
+.contact-input[aria-invalid="true"] {
+  border-bottom-color: var(--accent);
+}
+.contact-chip {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--foreground);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-hover) var(--ease-out),
+    box-shadow var(--dur-press) var(--ease-out);
+}
+.contact-chip:hover {
+  background: var(--accent-soft);
+}
+.contact-chip:active {
+  transform: translate(2px, 2px);
+}
+.contact-chip[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-block);
+}
+.contact-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-step,
+  .contact-step[data-direction="back"] {
+    animation: none;
+  }
+  .contact-progress span {
+    transition: none;
+  }
+}
+
+/* The road tour opens over the page with a short fade. */
+.road-tour {
+  animation: road-open var(--dur-stamp) var(--ease-out) both;
+}
+@keyframes road-open {
+  from {
+    opacity: 0;
+  }
+}

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import GuideDock from "@/guide/GuideDock";
 import GuideProvider from "@/guide/GuideProvider";
 import HeroGuide from "@/guide/HeroGuide";
+import ContactForm from "@/components/ContactForm";
 import Stamp from "@/components/Stamp";
 import { certifications, education, experience, profile, type Project, projects, publications, realUse, skills } from "@/content";
 
@@ -300,10 +301,13 @@ function Contact() {
   return (
     <Section id="contact" title="Let's talk">
       <p className="max-w-[38rem] text-[1.3125rem] leading-[1.45]">
-        I&apos;m open to full-stack and back-end roles. The quickest way to reach me is by email.
+        I&apos;m open to full-stack and back-end roles. Leave me a note here and I&apos;ll write back.
       </p>
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <a href={`mailto:${profile.email}`} className="btn">
+      <div className="mt-8">
+        <ContactForm email={profile.email} />
+      </div>
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+        <a href={`mailto:${profile.email}`} className="ink-link">
           {profile.email}
         </a>
         {profile.links.map((l) => (
