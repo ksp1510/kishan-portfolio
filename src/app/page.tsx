@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import HeroAvatar from "@/components/HeroAvatar";
+import GuideDock from "@/guide/GuideDock";
+import GuideProvider from "@/guide/GuideProvider";
+import HeroGuide from "@/guide/HeroGuide";
 import { certifications, education, experience, profile, type Project, projects, publications, skills } from "@/content";
 
 const nav = [
@@ -12,7 +14,7 @@ const nav = [
 
 export default function Home() {
   return (
-    <>
+    <GuideProvider>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-background"
@@ -31,7 +33,8 @@ export default function Home() {
       <footer className="mx-auto max-w-5xl px-5 py-10 text-sm text-muted sm:px-8">
         © {new Date().getFullYear()} {profile.name}
       </footer>
-    </>
+      <GuideDock />
+    </GuideProvider>
   );
 }
 
@@ -88,7 +91,7 @@ function Hero() {
           ))}
         </div>
       </div>
-      <HeroAvatar />
+      <HeroGuide />
     </section>
   );
 }
