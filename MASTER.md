@@ -1,0 +1,92 @@
+# MASTER.md: the builder's khata
+
+The single source of truth for how the portfolio looks and moves. Every colour, size and
+duration in the code comes from here, through the tokens in `src/app/globals.css`.
+
+## Theses (validated 2026-12-13)
+
+**Visual.** The portfolio as a *bahi khata*, the red cloth-bound account book Gujarati shops
+keep: warm ledger paper ruled with a red margin, each project an entry written in a round hand
+that draws Latin and Gujarati alike, and an indigo rubber stamp on every tool a real business
+used. Madder red marks what you can click; stamp indigo marks real use. Flat, ink-bordered
+components with block-printed shadows. Light is the paper; dark is the lamp-lit ledger.
+
+**First screen.** Name, role and headline on the left, then a ledger titled "Built for real
+businesses" listing the Loan Application Tracker (20–50 applications, ~10 h a week saved,
+*shipped*), Waitlist Automation (a midwifery practice, *delivered*) and Meeting Recorder
+(Gujarati and English transcripts, *in pilot*). The 3D avatar guide on the right greets in
+English, Gujarati and Hindi. On narrow screens the ledger rows stack (fact under its project
+name, stamp beside the name) and the avatar follows the ledger. Everything is visible at rest.
+
+**Interaction.** Quick and tactile, 140–260 ms. Buttons press into their printed shadow; links
+draw an ink underline from the left; nothing drifts on scroll.
+
+**The one motion.** The stamp lands (scale 1.6 → 1, a small overshoot, 260 ms) the first time
+its entry comes into view, once per visit, then stays. Stamps are rendered in place; motion only
+adds the landing. Reduced motion: the stamp is simply there.
+
+**Allowed patterns:** ledger paper ground and ruled lines; a red double margin rule; indigo
+stamps for real-use facts; hard offset ink shadows on buttons; dates in a mono column (dates
+only); short Gujarati and Hindi words beside English headings; the avatar's idle loop.
+
+**Forbidden:** parallax, scroll-jacking, fade-up on every section, blur or glass, glows,
+blurred blobs, gradient text, looping animation other than the avatar's idle.
+
+## Colour
+
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `background` | `#F5ECD7` paper | `#1F1812` lamp-lit | page ground |
+| `surface` | `#FBF6EA` page | `#2A2119` | ledger, cards, bubble |
+| `foreground` | `#2B2118` ink | `#F1E6CF` | text, borders that draw |
+| `muted` | `#6B5846` pencil | `#BFAE95` | secondary text, dates |
+| `border` | `#E3D3B4` rule | `#3E3226` | ruled lines inside a surface |
+| `accent` | `#B0281C` madder | `#E8624F` | links, buttons, margin rule: **actions only** |
+| `accent-soft` | `#F1D9C9` | `#4A2A22` | stack tag ground |
+| `stamp` | `#2E3A87` indigo | `#9AA6F2` | real-use stamps, focus ring: **signal only** |
+| `on-accent` | `#FBF6EA` | `#1F1812` | text on madder |
+| `ink-shadow` | `#2B2118` | `#0B0806` | block shadow |
+| `line` | `#2B2118` | `#BFAE95` | drawn ink borders |
+
+## Type
+
+| Role | Face | Size / line | Weight |
+|---|---|---|---|
+| display | Baloo Bhai 2 (Gujarati + Latin), Baloo 2 for Devanagari | clamp(2.5rem, 6vw, 4rem) / 1.02 | 700 |
+| title | Baloo Bhai 2 | 1.875rem / 1.15 | 700 |
+| entry | Baloo Bhai 2 | 1.3125rem / 1.25 | 600 |
+| lead | Hind Vadodara | 1.3125rem / 1.45 | 400 |
+| body | Hind Vadodara | 1.0625rem / 1.6 | 400 |
+| small | Hind Vadodara | 0.875rem / 1.5 | 500 |
+| date | IBM Plex Mono, tabular | 0.8125rem / 1.4 | 500 |
+
+Loaded with `next/font/google` (self-hosted, `display: swap`), fallbacks `system-ui, sans-serif`
+and `ui-monospace, monospace`. Mono is for dates and stamps only.
+
+## Space, radius, shadow
+
+- Space: 8 · 16 · 24 · 40 · 64 · 96 px; date column 10.5rem; content width 72rem; text measure 38rem.
+- Radius: paper 3px · stamp 6px · bubble 14px · pill 999px.
+- Shadow: block `3px 3px 0 var(--ink-shadow)`; pressed `1px 1px 0 var(--ink-shadow)`. No blur.
+- Touch targets at least 44px. z-index: dock 30, header 40, skip link 50.
+
+## Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-press` | 140ms | button press |
+| `--dur-hover` | 200ms | underline, hover colour |
+| `--dur-stamp` | 260ms | the stamp landing (after a 150ms beat); also the dock sliding in |
+| `--ease-out` | `cubic-bezier(.2,.8,.2,1)` | everything that settles |
+| `--ease-stamp` | `cubic-bezier(.3,0,.2,1)` | the stamp |
+
+## Components
+
+- **Button**: madder fill, 1.5px ink border, block shadow; active presses 2px into it; focus ring
+  2px stamp indigo; disabled 50% with no shadow. Ghost: surface fill, ink text.
+- **Ink link**: madder, underline drawn from the left on hover.
+- **Ledger entry**: date column (mono), entry name (Baloo), fact (pencil), stamp on the right.
+- **Stamp**: mono uppercase 12px, 2px indigo border, radius 6px, rotated −4°.
+- **Section heading**: title plus a short script word in pencil (`lang="gu"`).
+- **Tag**: accent-soft pill.
+- **Guide bubble**: surface, ink border, radius 14px, block shadow.

@@ -7,10 +7,10 @@ export const profile = {
   name: "Kishankumar Patel",
   shortName: "Kishan Patel",
   role: "Full Stack Developer",
-  location: "Toronto, Canada",
-  headline: "I build full-stack products with Java, Spring Boot, TypeScript and AWS, from the database to the screen.",
+  location: "Anand, India",
+  headline: "I build full-stack products with Java, Spring Boot, TypeScript and AWS, from the database to the screen, and CRM portals on Microsoft Dynamics.",
   summary: [
-    "Java and Spring Boot developer with 3+ years of building full-stack applications in edtech and fintech, with Angular, React and Next.js on the front end and AWS in the cloud.",
+    "CRM Developer at Extendrum Infotech, a Microsoft Dynamics partner, and a Java and Spring Boot developer with 3+ years of building full-stack applications across CRM, fintech and edtech, with Angular, React and Next.js on the front end and AWS in the cloud.",
     "I like owning a product end to end: understanding the people who use it, designing the data and the APIs, and shipping something they rely on. Time spent in financial services taught me to build tools around how work actually gets done.",
   ],
   email: "patelkishan101097@gmail.com",
@@ -49,6 +49,19 @@ export const projects: Project[] = [
     repo: "https://github.com/ksp1510/Verse-Studio",
   },
   {
+    name: "Meeting Recorder",
+    tagline: "Meeting notes that write themselves, in Gujarati and English",
+    context: "Built at Extendrum Infotech · 2026",
+    description:
+      "A Windows tool I built on my own that notices when a Teams, Zoom or Google Meet call starts, records it and hands back a transcript with speaker names. It is now in pilot with colleagues.",
+    highlights: [
+      "Detects Teams, Zoom and Google Meet calls and records them through OBS Studio, with no manual start",
+      "Produces .docx, .txt and .srt transcripts with speaker names",
+      "Handles mixed Gujarati and English speech, with interchangeable speech engines: Whisper, Deepgram, Gemini, OpenAI and Soniox",
+    ],
+    stack: ["Python", "Windows", "OBS Studio", "Whisper", "Deepgram", "Gemini", "OpenAI API", "Soniox"],
+  },
+  {
     name: "CareerTrackr",
     tagline: "A job search tracker with résumé intelligence",
     context: "Personal product · 2025–2026",
@@ -57,10 +70,10 @@ export const projects: Project[] = [
     highlights: [
       "Spring Boot REST APIs for applications, interview stages, status transitions and saved jobs, with scheduled jobs that refresh job data",
       "A résumé pipeline: parsing, LLM-based extraction and normalisation, backed by a FastAPI microservice",
-      "Résumés stored in AWS S3; filtered Excel and PDF exports for reviewing the search",
+      "Backend deployed on AWS EC2 with Docker; résumés stored in AWS S3; filtered Excel and PDF exports for reviewing the search",
       "Security guidelines, API testing guides and a Postman collection in the repository",
     ],
-    stack: ["Java", "Spring Boot", "FastAPI", "Python", "Next.js", "React", "MongoDB", "AWS S3", "Docker"],
+    stack: ["Java", "Spring Boot", "FastAPI", "Python", "Next.js", "React", "MongoDB", "AWS EC2", "AWS S3", "Docker"],
     repo: "https://github.com/ksp1510/Job_Tracker_App",
   },
   {
@@ -71,7 +84,7 @@ export const projects: Project[] = [
       "A loan application management system I designed and built on my own while working in financial services, to replace manual tracking of each application's lifecycle.",
     highlights: [
       "Tracked 20–50 live loan applications end to end, saving about 10 hours of manual processing a week",
-      "Client documents stored securely in AWS S3; PDF and Excel reports for compliance and audits",
+      "Client documents stored securely in AWS S3; PDF and Excel reports (jsPDF, XLSX) for compliance and audits",
       "FastAPI services with Pydantic validation, and audit-friendly data models shaped by first-hand knowledge of the loan lifecycle",
     ],
     stack: ["Angular 18", "TypeScript", "FastAPI", "Python", "MongoDB", "AWS S3"],
@@ -82,13 +95,13 @@ export const projects: Project[] = [
     tagline: "One sign-in SDK across every major front-end framework",
     context: "Personal project · 2026",
     description:
-      "A pnpm monorepo of reference apps showing the same secure sign-in in Angular, React, Vue, Svelte, Solid, Astro and plain JavaScript, each in JavaScript and TypeScript, on one shared authentication SDK.",
+      "A pnpm monorepo of reference apps showing the same secure sign-in in eight front-end stacks (Angular, React, Vue, Svelte, Solid, Astro, plain JavaScript and jQuery), each in JavaScript and TypeScript, on one shared authentication SDK.",
     highlights: [
       "Auth0 Universal Login with OAuth 2.0 Authorization Code + PKCE and OpenID Connect",
-      "Token lifecycle handling and protected routes, implemented once in a shared package",
-      "Shared design tokens and a landing page linking every stack; adding a new framework follows a standard recipe",
+      "Secure JWT handling, token lifecycle management and protected routes, implemented once in a shared package",
+      "Shared design tokens, standard auth configuration and automated builds, so adding a new framework follows one recipe",
     ],
-    stack: ["TypeScript", "pnpm workspaces", "Auth0", "OAuth 2.0 / OIDC", "Angular", "React", "Vue", "Svelte", "Solid", "Astro"],
+    stack: ["TypeScript", "pnpm workspaces", "Auth0", "OAuth 2.0 / OIDC", "Angular", "React", "Vue", "Svelte", "Solid", "Astro", "jQuery"],
     repo: "https://github.com/ksp1510/stack-auth",
   },
   {
@@ -120,6 +133,16 @@ export const projects: Project[] = [
   },
 ];
 
+/**
+ * The first screen's ledger: tools a real business used. Each `project` must match a name in
+ * `projects` above; the stamp says honestly where the tool stands today.
+ */
+export const realUse: { project: string; year: string; fact: string; stamp: string }[] = [
+  { project: "Loan Application Tracker", year: "2024", fact: "20–50 loan applications tracked, about 10 hours a week saved", stamp: "shipped" },
+  { project: "Waitlist Automation", year: "2025", fact: "A midwifery practice's waitlist, screened and exported", stamp: "delivered" },
+  { project: "Meeting Recorder", year: "2026", fact: "Calls transcribed in Gujarati and English for colleagues", stamp: "in pilot" },
+];
+
 export type Job = {
   company: string;
   role: string;
@@ -129,6 +152,20 @@ export type Job = {
 };
 
 export const experience: Job[] = [
+  {
+    company: "Extendrum Infotech",
+    role: "CRM Developer",
+    location: "Anand, India · Microsoft Partner (Dynamics)",
+    period: "Jul 2026 – Present",
+    points: [
+      "Develop and maintain member self-service portals integrated with Microsoft Dynamics CRM for two US-based clients, including member profile and renewal pages",
+      "Implement portal business rules, such as defaulting billing and publication mailing addresses to the primary address, that keep member records consistent across the CRM",
+      "Review portals page by page with US client stakeholders and ship changes through UAT to production",
+      "Resolve client issues through Jira, from credit card classification (personal, business, corporate, government) to Auth0 login errors",
+      "Design, build and test new features from client requests, and built the backend APIs and user authentication for the DapperTask task management system",
+      "Built Meeting Recorder on my own, a Python tool that records and transcribes calls; now in pilot with colleagues",
+    ],
+  },
   {
     company: "AAR Financial Incorporated",
     role: "Financial Services Representative",
@@ -182,7 +219,7 @@ export const education = [
 ];
 
 export const certifications = [
-  { name: "AWS Certified Developer – Associate", issuer: "Amazon Web Services", year: "2023" },
+  { name: "AWS Certified Developer – Associate", issuer: "Amazon Web Services", year: "2023 – 2026" },
 ];
 
 export const publications = [
@@ -194,10 +231,11 @@ export const publications = [
 ];
 
 export const skills: { group: string; items: string[] }[] = [
+  { group: "CRM", items: ["Microsoft Dynamics CRM", "CRM-integrated member portals", "UAT and production releases"] },
   { group: "Languages", items: ["Java", "TypeScript", "JavaScript", "Python", "SQL", "PHP"] },
   { group: "Back end", items: ["Spring Boot", "REST API design", "FastAPI", "Node.js", "OAuth 2.0 / OIDC", "Auth0", "JWT"] },
   { group: "Front end", items: ["Angular", "React", "Next.js", "Tailwind CSS", "Responsive and accessible UI"] },
   { group: "Data", items: ["MongoDB", "PostgreSQL", "MySQL", "Amazon DocumentDB", "AWS RDS"] },
   { group: "Cloud and delivery", items: ["AWS (EC2, Lambda, S3, RDS, API Gateway)", "Docker", "CI/CD", "Git and GitHub"] },
-  { group: "Practice", items: ["Test-driven development", "Unit and integration testing", "Agile", "Swagger / OpenAPI", "Postman", "Jira"] },
+  { group: "Practice", items: ["Test-driven development", "Unit and integration testing", "Agile", "Swagger / OpenAPI", "Postman", "Jira", "Payment workflows"] },
 ];

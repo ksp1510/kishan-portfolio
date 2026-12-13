@@ -30,7 +30,6 @@ export default function HeroGuide() {
         <GuideBubble tail="bottom" />
       </div>
       <div ref={slot} className="relative -mt-2 h-[360px] w-[280px] sm:h-[420px] sm:w-[320px]">
-        <div aria-hidden className="absolute inset-x-6 bottom-6 top-16 rounded-full bg-accent-soft/60 blur-3xl" />
         <div className="relative h-full w-full">
           {heroVisible && <Stage framing="full" gesture={heroGesture} cue={step === null ? 0 : cue} />}
         </div>

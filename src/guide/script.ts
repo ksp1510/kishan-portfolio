@@ -20,7 +20,7 @@ export const tour: TourStop[] = [
     target: "top",
     title: "Hello",
     gesture: "greet",
-    text: "I'm a full-stack developer in Toronto, mostly Java and Spring Boot behind TypeScript front ends, running on AWS. Give me a minute and I'll walk you through my work.",
+    text: "I'm a full-stack developer in Anand, India, mostly Java and Spring Boot behind TypeScript front ends, running on AWS. Give me a minute and I'll walk you through my work.",
   },
   {
     target: "projects",
@@ -29,22 +29,22 @@ export const tour: TourStop[] = [
     text: "These are things I've built end to end. Verse Studio is the one I'm proudest of: a writing studio for poets in three languages, with an AI companion that never takes over their voice.",
   },
   {
-    target: "project-careertrackr",
+    target: "project-meeting-recorder",
     title: "More projects",
     gesture: "idle",
-    text: "Below it: a job search tracker, an internal lending tool, a sign-in SDK for six frameworks, a plugin for a real client, and my published capstone. Every card links to its code.",
+    text: "Below it: a meeting recorder my colleagues now use, a job search tracker, an internal lending tool, a sign-in SDK for eight front-end stacks, a plugin for a real client, and my published capstone.",
   },
   {
     target: "experience",
     title: "Experience",
     gesture: "idle",
-    text: "Most of my engineering experience is two years as a full-stack developer at Next Level Soft. After that I worked inside a lending business, which is where the loan tracker came from.",
+    text: "Today I'm a CRM developer at Extendrum Infotech, building Microsoft Dynamics portals for US clients. Before that: two years as a full-stack developer at Next Level Soft, and a stint inside a lending business, which is where the loan tracker came from.",
   },
   {
     target: "education",
     title: "Education",
     gesture: "idle",
-    text: "I studied computer science in India, then software and database development at Lambton College here in Toronto. I'm an AWS Certified Developer too.",
+    text: "I studied computer science in India, then software and database development at Lambton College in Toronto, and I earned the AWS Certified Developer certification along the way.",
   },
   {
     target: "skills",

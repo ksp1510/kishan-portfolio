@@ -28,7 +28,6 @@ function useTyped(text: string, key: number) {
   return { visible: text.slice(0, shown), done: shown >= text.length, finish: () => setShown(text.length) };
 }
 
-const buttonBase = "rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export default function GuideBubble({ tail = "right", className = "" }: { tail?: "right" | "bottom"; className?: string }) {
   const { step, cue, start, next, back, end, voice, toggleVoice } = useGuide();
@@ -42,12 +41,12 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
     <div
       role="region"
       aria-label="Tour guide"
-      className={`relative rounded-2xl border border-border bg-surface p-4 text-left shadow-xl shadow-black/10 ${className}`}
+      className={`relative rounded-bubble border-[1.5px] border-line bg-surface p-4 text-left shadow-block ${className}`}
     >
       {stop && (
         <div className="mb-1.5 flex items-center justify-between gap-3">
-          <p className="font-mono text-xs text-accent">
-            {stop.title} · {(step ?? 0) + 1}/{tour.length}
+          <p className="text-sm font-semibold text-muted">
+            {stop.title}, {(step ?? 0) + 1} of {tour.length}
           </p>
           <div className="flex items-center gap-1">
             <IconButton label={voice ? "Turn voice off" : "Turn voice on"} pressed={voice} onClick={toggleVoice}>
@@ -60,6 +59,14 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
         </div>
       )}
 
+      {!stop && (
+        <p className="mb-1 flex flex-wrap gap-x-3 font-display text-xl font-semibold leading-tight">
+          <span>Hi</span>
+          <span lang="gu">નમસ્તે</span>
+          <span lang="hi">नमस्ते</span>
+        </p>
+      )}
+
       {/* Screen readers get the whole line at once; the typing effect is visual only. */}
       <p className="sr-only" aria-live="polite">
         {text}
@@ -67,26 +74,25 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
       <p
         aria-hidden
         onClick={typed.finish}
-        className="min-h-[4.5rem] cursor-default text-[15px] leading-relaxed text-foreground"
+        className="min-h-[4.5rem] cursor-default text-[0.9375rem] leading-relaxed text-foreground"
       >
         {typed.visible}
-        {!typed.done && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse bg-accent" />}
       </p>
 
       <div className="mt-3 flex items-center justify-end gap-2">
         {touring ? (
           <>
             {step > 0 && (
-              <button type="button" onClick={back} className={`${buttonBase} text-muted hover:bg-border/60 hover:text-foreground`}>
+              <button type="button" onClick={back} className="btn btn-ghost">
                 Back
               </button>
             )}
-            <button type="button" onClick={next} className={`${buttonBase} bg-accent text-background hover:opacity-90`}>
+            <button type="button" onClick={next} className="btn">
               {last ? "Finish" : "Next"}
             </button>
           </>
         ) : (
-          <button type="button" onClick={start} className={`${buttonBase} bg-accent text-background hover:opacity-90`}>
+          <button type="button" onClick={start} className="btn">
             Show me around
           </button>
         )}
@@ -94,8 +100,8 @@ export default function GuideBubble({ tail = "right", className = "" }: { tail?:
 
       <span
         aria-hidden
-        className={`absolute h-3 w-3 rotate-45 border-border bg-surface ${
-          tail === "right" ? "-right-[7px] bottom-8 hidden border-r border-t sm:block" : "-bottom-[7px] left-1/2 -translate-x-1/2 border-b border-r"
+        className={`absolute h-3 w-3 rotate-45 border-line bg-surface ${
+          tail === "right" ? "-right-[8px] bottom-8 hidden border-r-[1.5px] border-t-[1.5px] sm:block" : "-bottom-[8px] left-1/2 -translate-x-1/2 border-b-[1.5px] border-r-[1.5px]"
         }`}
       />
     </div>
@@ -110,7 +116,7 @@ function IconButton({ label, pressed, onClick, children }: { label: string; pres
       aria-pressed={pressed}
       title={label}
       onClick={onClick}
-      className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-border/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+      className="grid h-11 w-11 place-items-center rounded-paper text-muted transition-colors duration-200 hover:bg-accent-soft hover:text-foreground"
     >
       {children}
     </button>

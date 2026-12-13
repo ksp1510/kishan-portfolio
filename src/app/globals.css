@@ -1,24 +1,39 @@
 @import "tailwindcss";
 
+/* Tokens: see MASTER.md. Paper by day, the lamp-lit ledger by night. */
 :root {
-  --background: #fafaf9;
-  --surface: #ffffff;
-  --foreground: #1c1917;
-  --muted: #57534e;
-  --border: #e7e5e4;
-  --accent: #0f766e;
-  --accent-soft: #ccfbf1;
+  --background: #f5ecd7;
+  --surface: #fbf6ea;
+  --foreground: #2b2118;
+  --muted: #6b5846;
+  --border: #e3d3b4;
+  --accent: #b0281c;
+  --accent-soft: #f1d9c9;
+  --stamp: #2e3a87;
+  --on-accent: #fbf6ea;
+  --ink-shadow: #2b2118;
+  --line: #2b2118;
+
+  --dur-press: 140ms;
+  --dur-hover: 200ms;
+  --dur-stamp: 260ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-stamp: cubic-bezier(0.3, 0, 0.2, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0c0a09;
-    --surface: #1c1917;
-    --foreground: #f5f5f4;
-    --muted: #a8a29e;
-    --border: #292524;
-    --accent: #2dd4bf;
-    --accent-soft: #134e4a;
+    --background: #1f1812;
+    --surface: #2a2119;
+    --foreground: #f1e6cf;
+    --muted: #bfae95;
+    --border: #3e3226;
+    --accent: #e8624f;
+    --accent-soft: #4a2a22;
+    --stamp: #9aa6f2;
+    --on-accent: #1f1812;
+    --ink-shadow: #0b0806;
+    --line: #bfae95;
   }
 }
 
@@ -30,14 +45,144 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-stamp: var(--stamp);
+  --color-on-accent: var(--on-accent);
+  --color-line: var(--line);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-display-gu), var(--font-display-dev), var(--font-body), system-ui, sans-serif;
+  --font-mono: var(--font-ledger), ui-monospace, monospace;
+  --radius-paper: 3px;
+  --radius-stamp: 6px;
+  --radius-bubble: 14px;
+  --shadow-block: 3px 3px 0 var(--ink-shadow);
+  --shadow-block-pressed: 1px 1px 0 var(--ink-shadow);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+/* The khata's red double margin rule, down the left edge of the page. */
+.khata-margin {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0 calc(var(--margin-x) - 6px),
+    var(--accent) calc(var(--margin-x) - 6px) calc(var(--margin-x) - 4.5px),
+    transparent calc(var(--margin-x) - 4.5px) calc(var(--margin-x) - 1.5px),
+    var(--accent) calc(var(--margin-x) - 1.5px) var(--margin-x),
+    transparent var(--margin-x)
+  );
+  --margin-x: 14px;
+}
+@media (min-width: 640px) {
+  .khata-margin {
+    --margin-x: 40px;
+  }
+}
+
+/* Dates and stamps are the only mono on the page. */
+.ledger-date {
+  font-family: var(--font-ledger), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Buttons: block-printed, pressing into their shadow. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 1.125rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-paper);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: var(--shadow-block);
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-press) var(--ease-out),
+    filter var(--dur-hover) var(--ease-out);
+}
+.btn:hover {
+  filter: brightness(1.08);
+}
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-block-pressed);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.btn-ghost {
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+/* Ink links: the underline is drawn from the left. */
+.ink-link {
+  color: var(--accent);
+  font-weight: 600;
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 1.5px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size var(--dur-hover) var(--ease-out);
+}
+.ink-link:hover {
+  background-size: 100% 1.5px;
+}
+
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* The stamp. Always rendered in place; the landing is added by Stamp.tsx when it can run. */
+.stamp {
+  display: inline-block;
+  font-family: var(--font-ledger), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--stamp);
+  border: 2px solid var(--stamp);
+  border-radius: var(--radius-stamp);
+  padding: 0.25rem 0.5rem;
+  transform: rotate(-4deg);
+}
+.stamp[data-stamp="waiting"] {
+  opacity: 0;
+}
+.stamp[data-stamp="landing"] {
+  animation: stamp-land var(--dur-stamp) var(--ease-stamp) 150ms both;
+}
+@keyframes stamp-land {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.6);
+  }
+  70% {
+    opacity: 1;
+    transform: rotate(-3deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
 }
 
 /* Sections land below the sticky header when jumped to. */
@@ -49,4 +194,18 @@ section[id] {
   html {
     scroll-behavior: auto;
   }
+  .stamp[data-stamp] {
+    opacity: 1;
+    animation: none;
+  }
+  .btn,
+  .ink-link {
+    transition: none;
+  }
+}
+
+/* Navigation reads in ink; only its underline is madder. */
+.ink-link-quiet {
+  color: var(--foreground);
+  font-weight: 500;
 }
