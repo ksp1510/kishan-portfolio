@@ -11,10 +11,12 @@ const ledger = IBM_Plex_Mono({ variable: "--font-ledger", subsets: ["latin"], we
 const description = `${profile.role} in ${profile.location}. ${profile.headline}`;
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://patelkishan.me"),
+  alternates: { canonical: "/" },
   title: `${profile.name} · ${profile.role}`,
   description,
   authors: [{ name: profile.name }],
-  openGraph: { title: `${profile.name} · ${profile.role}`, description, type: "profile" },
+  openGraph: { title: `${profile.name} · ${profile.role}`, description, type: "profile", url: "/" },
   twitter: { card: "summary", title: `${profile.name} · ${profile.role}`, description },
 };
 

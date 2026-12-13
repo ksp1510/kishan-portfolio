@@ -71,7 +71,8 @@ export default function ContactForm({ email: fallbackEmail }: { email: string })
       const data = await res.json().catch(() => ({}));
       setStatus({ kind: "failed", error: data.error ?? "The message didn't send." });
     } catch {
-      setStatus({ kind: "failed", error: "You seem to be offline." });
+      // Either the connection dropped or the answer wasn't readable; say so plainly either way.
+      setStatus({ kind: "failed", error: navigator.onLine ? "The message couldn't be sent just now." : "You seem to be offline." });
     }
   }
 

@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
   if (!res.ok) {
     console.error("contact: Resend answered", res.status, await res.text().catch(() => ""));
-    return Response.json({ error: "The message didn't send." }, { status: 502 });
+    return Response.json({ error: "The message didn't send." }, { status: 500 });
   }
   return Response.json({ ok: true });
 }
