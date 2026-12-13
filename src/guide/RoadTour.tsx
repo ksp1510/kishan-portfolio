@@ -105,7 +105,29 @@ function buildRoad(count: number) {
     return { position, rotationY: Math.atan2(facing.x, facing.z), hand, centre: position.clone().setY(1.95) };
   });
 
-  return { curve, length, signAt, standAt, signs, frame, start: standAt[0] - LEAD_IN };
+  // Every line the camera looks along at a sign: from behind as he walks up, and from across the
+  // road while he talks (landscape and portrait framings). Trees are kept off all of them.
+  const sightlines: [Vector3, Vector3][] = [];
+  signs.forEach((sign, k) => {
+    const stand = frame(standAt[k]);
+    const before = frame(Math.max(0, standAt[k] - 14));
+    const behind = before.point.clone().addScaledVector(before.tangent, -5);
+    sightlines.push([behind, sign.position], [before.point, sign.position]);
+    for (const far of [1, 1.55]) {
+      const camera = stand.point.clone().addScaledVector(stand.side, -sign.hand * 3.9 * far).addScaledVector(stand.tangent, 2.6 * far);
+      sightlines.push([camera, sign.position], [camera, stand.point]);
+    }
+  });
+
+  return { curve, length, signAt, standAt, signs, sightlines, frame, start: standAt[0] - LEAD_IN };
+}
+
+/** Distance on the ground from (x, z) to the segment a–b. */
+function distanceToSegment(x: number, z: number, a: Vector3, b: Vector3) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const t = MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return Math.hypot(x - (a.x + dx * t), z - (a.z + dz * t));
 }
 type Road = ReturnType<typeof buildRoad>;
 
@@ -205,8 +227,11 @@ function Trees({ road, theme, light }: { road: Road; theme: Theme; light: boolea
         const out = ROAD_WIDTH / 2 + 2.6 + random() * 9;
         const x = p.x + side.x * out * hand;
         const z = p.z + side.z * out * hand;
-        if (road.signs.some((g) => Math.hypot(g.position.x - x, g.position.z - z) < 2.6)) continue;
-        list.push({ x, z, scale: 0.75 + random() * 0.7, turn: random() * Math.PI });
+        const scale = 0.75 + random() * 0.7;
+        const clearance = 0.75 * scale + 0.9; // the crown's radius, and a margin
+        if (road.signs.some((g) => Math.hypot(g.position.x - x, g.position.z - z) < 3.2)) continue;
+        if (road.sightlines.some(([a, b]) => distanceToSegment(x, z, a, b) < clearance)) continue;
+        list.push({ x, z, scale, turn: random() * Math.PI });
       }
     }
     return list;

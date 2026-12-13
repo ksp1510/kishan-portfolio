@@ -111,7 +111,7 @@ export default function GuideProvider({ children }: { children: ReactNode }) {
       // On the road he walks to the sign first and speaks on arrival; unlock speech now, in the tap.
       setArrived(null);
       stopSpeaking();
-      if (voiceOn.current) primeSpeech();
+      if (voiceOn.current) primeSpeech(tour[index].text);
       return;
     }
     setArrived(index);
@@ -170,7 +170,7 @@ export default function GuideProvider({ children }: { children: ReactNode }) {
     setVoice(on);
     // Turning the voice on reads the current stop right away, inside this tap.
     if (on && step !== null && arrived === step) speak(tour[step].text);
-    else if (on) primeSpeech();
+    else if (on && step !== null) primeSpeech(tour[step].text);
     else stopSpeaking();
   }, [voice, setVoice, step, arrived]);
 
