@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { type Gesture, tour } from "./script";
+import { speak, stopSpeaking } from "./voice";
 
 type Guide = {
   /** Index of the current tour stop, or null when no tour is running. */
@@ -77,11 +78,18 @@ export default function GuideProvider({ children }: { children: ReactNode }) {
   const [heroVisible, setHeroVisible] = useState(true);
   const [minimized, setMinimized] = useStoredFlag("session", "guide:minimized");
   const [voice, setVoice] = useStoredFlag("local", "guide:voice");
+  // Read inside click handlers, where mobile browsers allow speech to start.
+  const voiceOn = useRef(voice);
+  useEffect(() => {
+    voiceOn.current = voice;
+  }, [voice]);
 
+  // Called only from taps and clicks (start, next, back), so speech is allowed on phones too.
   const goTo = useCallback((index: number) => {
     setStep(index);
     setCue((c) => c + 1);
     scrollToStop(tour[index].target);
+    if (voiceOn.current) speak(tour[index].text);
   }, []);
 
   const start = useCallback(() => {
@@ -91,7 +99,7 @@ export default function GuideProvider({ children }: { children: ReactNode }) {
 
   const end = useCallback(() => {
     setStep(null);
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
   }, []);
 
   const next = useCallback(() => {
@@ -105,19 +113,16 @@ export default function GuideProvider({ children }: { children: ReactNode }) {
   }, [step, goTo]);
 
   const toggleVoice = useCallback(() => {
-    if (voice) window.speechSynthesis?.cancel();
-    setVoice(!voice);
-  }, [voice, setVoice]);
+    const on = !voice;
+    voiceOn.current = on;
+    setVoice(on);
+    // Turning the voice on reads the current stop right away, inside this tap.
+    if (on && step !== null) speak(tour[step].text);
+    else stopSpeaking();
+  }, [voice, setVoice, step]);
 
-  // Read each stop aloud when the visitor has turned the voice on.
-  useEffect(() => {
-    if (!voice || step === null || !("speechSynthesis" in window)) return;
-    const utterance = new SpeechSynthesisUtterance(tour[step].text);
-    utterance.lang = "en-CA";
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-    return () => window.speechSynthesis.cancel();
-  }, [voice, step, cue]);
+  // Stop reading if the guide goes away mid-sentence.
+  useEffect(() => stopSpeaking, []);
 
   // Escape leaves the tour from anywhere on the page.
   useEffect(() => {
