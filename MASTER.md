@@ -90,3 +90,18 @@ and `ui-monospace, monospace`. Mono is for dates and stamps only.
 - **Section heading**: title plus a short script word in pencil (`lang="gu"`).
 - **Tag**: accent-soft pill.
 - **Guide bubble**: surface, ink border, radius 14px, block shadow.
+
+## The avatar (validated 2026-12-13)
+
+- **His look is never changed:** the model's textures, materials, colours and proportions stay
+  as modelled. Only light, shadow and motion are designed.
+- **Light:** neutral white, local (no HDR download): the original ambient 0.6 and key light at
+  (3, 5, 2), a faint neutral rim from behind, and studio light panels standing in for the old
+  "studio" HDR. A soft contact shadow under his feet in the full framing.
+- **Entrance:** fades in over 260ms once the model is in the scene (`.avatar-stage`).
+- **Gestures:** cross-fade in over 450ms, back to idle over 600ms when they finish; idle starts
+  once and never restarts, so weights always add up to one.
+- **The one motion (Attentive):** his head follows the pointer, up to 20° sideways and 10° up or
+  down, with 6° of upper-body turn, damped (settles in about 0.4s); back to the front when the
+  pointer leaves, and never on touch.
+- **Reduced motion:** the idle pose is held still; no gestures, no following.

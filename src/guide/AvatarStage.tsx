@@ -1,9 +1,10 @@
 "use client";
+/* eslint-disable react-hooks/immutability -- three.js mixers and actions are mutable objects by design: they are driven by assignment, outside React state. */
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, useAnimations, useGLTF } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, useAnimations, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef } from "react";
-import { type AnimationAction, type Group, LoopOnce, LoopRepeat, MathUtils } from "three";
+import { type AnimationAction, type Bone, Euler, type Group, LoopOnce, LoopRepeat, MathUtils, Quaternion } from "three";
 import { SkeletonUtils } from "three-stdlib";
 import type { Gesture } from "./script";
 
@@ -11,8 +12,20 @@ const BODY = "/models/model.glb";
 // Rotation-only Mixamo clips (idle, look, greet, wave) on the same bone names as the body.
 const GESTURES = "/models/gestures.glb";
 
-/** How long each one-off gesture plays before easing back to idle, in seconds. */
+/** How long each one-off gesture holds before blending back to idle, in seconds. */
 const GESTURE_LENGTH: Record<Exclude<Gesture, "idle">, number> = { greet: 4.6, wave: 2.6, look: 4.2 };
+/** Blend times from MASTER.md: a gesture comes in over 450ms and goes back to idle over 600ms. */
+const BLEND_IN = 0.45;
+const BLEND_OUT = 0.6;
+
+/** Attentive: how far the head (and a little of the upper body) turns toward the pointer. */
+const FOLLOW = {
+  headYaw: MathUtils.degToRad(20),
+  headPitch: MathUtils.degToRad(10),
+  spineYaw: MathUtils.degToRad(6),
+  /** Damping rate: higher settles faster (about 0.4s here). */
+  lambda: 7,
+};
 
 // The body is in metres, about 1.85 m tall, with its feet at y = 0; the framings assume that.
 const FRAMING = {
@@ -29,46 +42,141 @@ export type StageProps = {
   facing?: number;
 };
 
-function Avatar({ gesture, cue, facing = 0 }: Omit<StageProps, "framing">) {
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * Where the pointer is, relative to the avatar's canvas: x and y from -1 to 1 across the
+ * viewport, or null when there is no mouse or pen over the page (touch screens, pointer gone).
+ */
+function usePointerTarget(canvasRef: React.RefObject<HTMLDivElement | null>) {
+  const target = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height * 0.2; // roughly where the face is
+      target.current = {
+        x: MathUtils.clamp((e.clientX - cx) / (window.innerWidth / 2), -1, 1),
+        y: MathUtils.clamp((e.clientY - cy) / (window.innerHeight / 2), -1, 1),
+      };
+    };
+    const onLeave = () => (target.current = null);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    window.addEventListener("blur", onLeave);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+    };
+  }, [canvasRef]);
+  return target;
+}
+
+function Avatar({
+  gesture,
+  cue,
+  facing = 0,
+  pointer,
+  onReady,
+}: Omit<StageProps, "framing"> & { pointer: React.RefObject<{ x: number; y: number } | null>; onReady: () => void }) {
   const group = useRef<Group>(null);
   const body = useGLTF(BODY);
   const { animations } = useGLTF(GESTURES);
+  const reduced = useMemo(() => prefersReducedMotion(), []);
 
-  // Skinned meshes must be cloned together with their skeleton.
+  // Skinned meshes must be cloned together with their skeleton. The model's look is untouched.
   const model = useMemo(() => SkeletonUtils.clone(body.scene), [body.scene]);
+  const bones = useMemo(() => {
+    const find = (name: string) => model.getObjectByName(name) as Bone | undefined;
+    return { head: find("Head"), spine: find("Spine2") };
+  }, [model]);
 
-  const { actions } = useAnimations(animations, group);
+  const { actions, mixer } = useAnimations(animations, group);
 
+  /** The action that currently holds (or is blending to) full weight. */
+  const current = useRef<AnimationAction | null>(null);
+  /** The one-off gesture playing now, and for how long, to know when to blend back. */
+  const playing = useRef<Exclude<Gesture, "idle"> | null>(null);
+  const held = useRef(0);
+
+  // Idle starts once and never restarts: gestures blend over it and back, so the weights always
+  // add up to one and the body never sags toward its rest pose.
   useEffect(() => {
     const idle = actions.idle;
     if (!idle) return;
-    idle.reset().fadeIn(0.4).play();
-    if (gesture === "idle") return;
+    idle.reset().setLoop(LoopRepeat, Infinity).play();
+    current.current = idle;
+    if (reduced) {
+      // Reduced motion: hold the idle pose still.
+      mixer.update(0);
+      mixer.timeScale = 0;
+    }
+    onReady();
+  }, [actions, mixer, reduced, onReady]);
 
-    const action: AnimationAction | null = actions[gesture];
-    if (!action) return;
-    action.reset();
-    if (gesture === "wave") action.setLoop(LoopRepeat, Infinity);
-    else action.setLoop(LoopOnce, 1);
-    // three.js actions are mutable objects by design.
-    // eslint-disable-next-line react-hooks/immutability
-    action.clampWhenFinished = true;
-    action.crossFadeFrom(idle, 0.35, true).play();
+  useEffect(() => {
+    if (reduced) return;
+    const idle = actions.idle;
+    const next = gesture === "idle" ? idle : actions[gesture];
+    const from = current.current;
+    if (!idle || !next || !from || next === from) return;
 
-    const back = window.setTimeout(() => {
-      idle.reset().play();
-      idle.crossFadeFrom(action, 0.6, true);
-    }, GESTURE_LENGTH[gesture] * 1000);
+    next.enabled = true;
+    if (next !== idle) {
+      next.reset();
+      next.setLoop(gesture === "wave" ? LoopRepeat : LoopOnce, gesture === "wave" ? Infinity : 1);
+      next.clampWhenFinished = true;
+    }
+    next.setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+    from.crossFadeTo(next, next === idle ? BLEND_OUT : BLEND_IN, false);
+    current.current = next;
+    playing.current = gesture === "idle" ? null : gesture;
+    held.current = 0;
+  }, [actions, gesture, cue, reduced]);
 
-    return () => {
-      window.clearTimeout(back);
-      action.fadeOut(0.3);
-    };
-  }, [actions, gesture, cue]);
+  const yaw = useRef(0);
+  const pitch = useRef(0);
+  const turn = useMemo(() => ({ euler: new Euler(), q: new Quaternion() }), []);
 
-  // Ease towards the requested facing rather than snapping.
+  // Runs after useAnimations' own frame callback, so these offsets sit on top of the clip's pose.
   useFrame((_, delta) => {
-    if (group.current) group.current.rotation.y = MathUtils.damp(group.current.rotation.y, facing, 4, delta);
+    const g = group.current;
+    if (!g) return;
+    g.rotation.y = MathUtils.damp(g.rotation.y, facing, 4, delta);
+    if (reduced) return;
+
+    // A finished one-off gesture blends back to idle.
+    const idle = actions.idle;
+    const now = current.current;
+    const name = playing.current;
+    if (idle && now && name && now !== idle) {
+      held.current += delta;
+      if (held.current >= GESTURE_LENGTH[name]) {
+        idle.enabled = true;
+        idle.setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+        now.crossFadeTo(idle, BLEND_OUT, false);
+        current.current = idle;
+        playing.current = null;
+      }
+    }
+
+    // Attentive: the head, and a little of the upper body, turn toward the pointer.
+    const p = pointer.current;
+    yaw.current = MathUtils.damp(yaw.current, p ? p.x : 0, FOLLOW.lambda, delta);
+    pitch.current = MathUtils.damp(pitch.current, p ? p.y : 0, FOLLOW.lambda, delta);
+    if (bones.spine) {
+      turn.euler.set(0, yaw.current * FOLLOW.spineYaw, 0);
+      bones.spine.quaternion.multiply(turn.q.setFromEuler(turn.euler));
+    }
+    if (bones.head) {
+      turn.euler.set(pitch.current * FOLLOW.headPitch, yaw.current * FOLLOW.headYaw, 0);
+      bones.head.quaternion.multiply(turn.q.setFromEuler(turn.euler));
+    }
   });
 
   return (
@@ -78,17 +186,45 @@ function Avatar({ gesture, cue, facing = 0 }: Omit<StageProps, "framing">) {
   );
 }
 
-export default function AvatarStage({ framing, ...avatar }: StageProps) {
-  const { position, fov } = FRAMING[framing];
+/**
+ * Neutral white light, built locally (no HDR download). The direct lights are the original
+ * ones; the studio panels stand in for the old "studio" HDR so he reads as he always has, and a
+ * faint rim behind keeps the dark jacket's outline on the dark theme.
+ */
+function Lighting() {
   return (
-    <Canvas camera={{ position: [...position], rotation: [0, 0, 0], fov }} dpr={[1, 2]} aria-hidden>
+    <>
       <ambientLight intensity={0.6} />
       <directionalLight position={[3, 5, 2]} intensity={1} />
-      <Suspense fallback={null}>
-        <Avatar {...avatar} />
-        <Environment preset="studio" />
-      </Suspense>
-    </Canvas>
+      <directionalLight position={[0, 3, -4]} intensity={0.5} />
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={6} position={[0, 1.5, 5]} scale={[8, 5, 1]} target={[0, 1, 0]} />
+        <Lightformer form="rect" intensity={4.5} position={[-4, 2.5, 2]} scale={[4, 5, 1]} target={[0, 1, 0]} />
+        <Lightformer form="rect" intensity={4.5} position={[4, 2.5, 2]} scale={[4, 5, 1]} target={[0, 1, 0]} />
+        <Lightformer form="rect" intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[6, 6, 1]} />
+        <Lightformer form="rect" intensity={2} position={[0, 2, -4]} scale={[6, 4, 1]} target={[0, 1, 0]} />
+      </Environment>
+    </>
+  );
+}
+
+export default function AvatarStage({ framing, ...avatar }: StageProps) {
+  const { position, fov } = FRAMING[framing];
+  const wrapper = useRef<HTMLDivElement>(null);
+  const pointer = usePointerTarget(wrapper);
+  // Fade in once the model is in the scene; set on the DOM so the Canvas never re-renders.
+  const onReady = useMemo(() => () => wrapper.current?.setAttribute("data-ready", ""), []);
+
+  return (
+    <div ref={wrapper} className="avatar-stage h-full w-full">
+      <Canvas camera={{ position: [...position], rotation: [0, 0, 0], fov }} dpr={[1, 2]} aria-hidden>
+        <Lighting />
+        <Suspense fallback={null}>
+          <Avatar {...avatar} pointer={pointer} onReady={onReady} />
+          {framing === "full" && <ContactShadows position={[0, 0, 0]} opacity={0.45} scale={2.4} blur={2.4} far={1} resolution={256} frames={1} />}
+        </Suspense>
+      </Canvas>
+    </div>
   );
 }
 
