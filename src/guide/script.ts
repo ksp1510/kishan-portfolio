@@ -7,7 +7,8 @@ import { certifications, education, experience, profile, projects, realUse, skil
  * whose words come from content.ts, so they stay in step with the page.
  */
 
-export type Gesture = "idle" | "greet" | "wave" | "look";
+/** "look" shows something on the right of the screen; "look-left" is the same, mirrored. */
+export type Gesture = "idle" | "greet" | "wave" | "look" | "look-left";
 
 export type SignLine = { text: string; meta?: string; stamp?: string };
 export type Sign = { heading: string; lines: SignLine[] };

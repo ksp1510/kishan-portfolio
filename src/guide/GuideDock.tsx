@@ -4,12 +4,14 @@ import { Close } from "./GuideBubble";
 import GuideBubble from "./GuideBubble";
 import { useGuide } from "./GuideProvider";
 import Stage from "./Stage";
+import { useSectionGesture } from "./useSectionGesture";
 
 /** The avatar that follows the visitor down the page once the hero is out of view. */
 export default function GuideDock() {
   const { heroVisible, step, gesture, cue, minimized, setMinimized, start, end, road } = useGuide();
   const touring = step !== null;
   const shown = !heroVisible && !road;
+  const section = useSectionGesture(shown && !touring && !minimized);
 
   if (minimized && !touring) {
     return (
@@ -36,7 +38,7 @@ export default function GuideDock() {
 
       <div className="relative">
         <div className="h-36 w-28 overflow-hidden rounded-bubble border-[1.5px] border-line bg-surface shadow-block sm:h-48 sm:w-40">
-          {shown && <Stage framing="bust" gesture={gesture} cue={cue} facing={touring ? -0.35 : 0} />}
+          {shown && <Stage framing="bust" gesture={touring ? gesture : section.gesture} cue={touring ? cue : section.cue} facing={touring ? -0.35 : 0} />}
         </div>
 
         {!touring && (
