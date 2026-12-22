@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import { type Bone, Euler, type Group, LoopOnce, LoopRepeat, MathUtils, Quaternion } from "three";
 import { SkeletonUtils } from "three-stdlib";
 import { createBlend } from "./blend";
+import { mirrorClip } from "./mirror";
 import type { Gesture } from "./script";
 
 export const BODY = "/models/model.glb";
@@ -14,7 +15,7 @@ export const BODY = "/models/model.glb";
 export const GESTURES = "/models/gestures.glb";
 
 /** How long each one-off gesture holds before blending back to idle, in seconds. */
-export const GESTURE_LENGTH: Record<Exclude<Gesture, "idle">, number> = { greet: 4.6, wave: 2.6, look: 4.2 };
+export const GESTURE_LENGTH: Record<Exclude<Gesture, "idle">, number> = { greet: 4.6, wave: 2.6, look: 4.2, "look-left": 4.2 };
 /** Blend times from MASTER.md: a gesture comes in over 450ms and goes back to idle over 600ms. */
 const BLEND_IN = 0.45;
 const BLEND_OUT = 0.6;
@@ -124,17 +125,18 @@ function Avatar({
     return { head: poseOffset(find("Head")), spine: poseOffset(find("Spine2")) };
   }, [model]);
 
-  const clips = useMemo(
-    () => [
-      ...animations,
-      ...animations.map((clip) => {
+  const clips = useMemo(() => {
+    const look = animations.find((clip) => clip.name === "look");
+    const all = look ? [...animations, mirrorClip(look, "look-left")] : animations;
+    return [
+      ...all,
+      ...all.map((clip) => {
         const copy = clip.clone();
         copy.name = again(clip.name);
         return copy;
       }),
-    ],
-    [animations],
-  );
+    ];
+  }, [animations]);
   const { actions, mixer } = useAnimations(clips, group);
 
   const blend = useRef<ReturnType<typeof createBlend> | null>(null);
