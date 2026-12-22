@@ -77,6 +77,24 @@ function usePointerTarget(canvasRef: React.RefObject<HTMLDivElement | null>) {
   return target;
 }
 
+/**
+ * Turns a bone by an offset on top of whatever pose the clips give it. The mixer only writes a
+ * bone when its animated value changes, so on a held pose (or a zero-length frame) the bone still
+ * carries last frame's offset: remember the clip's own pose and always build on that.
+ */
+function poseOffset(bone: Bone | undefined) {
+  const base = new Quaternion();
+  const written = new Quaternion();
+  let applied = false;
+  return (offset: Quaternion) => {
+    if (!bone) return;
+    if (!applied || !bone.quaternion.equals(written)) base.copy(bone.quaternion);
+    bone.quaternion.copy(base).multiply(offset);
+    written.copy(bone.quaternion);
+    applied = true;
+  };
+}
+
 function Avatar({
   gesture,
   cue,
@@ -91,9 +109,9 @@ function Avatar({
 
   // Skinned meshes must be cloned together with their skeleton. The model's look is untouched.
   const model = useMemo(() => SkeletonUtils.clone(body.scene), [body.scene]);
-  const bones = useMemo(() => {
+  const turnBy = useMemo(() => {
     const find = (name: string) => model.getObjectByName(name) as Bone | undefined;
-    return { head: find("Head"), spine: find("Spine2") };
+    return { head: poseOffset(find("Head")), spine: poseOffset(find("Spine2")) };
   }, [model]);
 
   const { actions, mixer } = useAnimations(animations, group);
@@ -169,14 +187,10 @@ function Avatar({
     const p = pointer.current;
     yaw.current = MathUtils.damp(yaw.current, p ? p.x : 0, FOLLOW.lambda, delta);
     pitch.current = MathUtils.damp(pitch.current, p ? p.y : 0, FOLLOW.lambda, delta);
-    if (bones.spine) {
-      turn.euler.set(0, yaw.current * FOLLOW.spineYaw, 0);
-      bones.spine.quaternion.multiply(turn.q.setFromEuler(turn.euler));
-    }
-    if (bones.head) {
-      turn.euler.set(pitch.current * FOLLOW.headPitch, yaw.current * FOLLOW.headYaw, 0);
-      bones.head.quaternion.multiply(turn.q.setFromEuler(turn.euler));
-    }
+    turn.euler.set(0, yaw.current * FOLLOW.spineYaw, 0);
+    turnBy.spine(turn.q.setFromEuler(turn.euler));
+    turn.euler.set(pitch.current * FOLLOW.headPitch, yaw.current * FOLLOW.headYaw, 0);
+    turnBy.head(turn.q.setFromEuler(turn.euler));
   });
 
   return (
