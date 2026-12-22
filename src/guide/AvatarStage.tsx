@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/immutability -- three.js mixers and actions are mutable objects by design: they are driven by assignment, outside React state. */
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, useAnimations, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { type Bone, Euler, type Group, LoopOnce, LoopRepeat, MathUtils, Quaternion } from "three";
@@ -10,7 +10,8 @@ import { createBlend } from "./blend";
 import { mirrorClip } from "./mirror";
 import type { Gesture } from "./script";
 
-export const BODY = "/models/model.glb";
+// A smaller copy of model.glb, made by `npm run model`; it looks the same.
+export const BODY = "/models/avatar.v1.glb";
 // Rotation-only Mixamo clips (idle, look, greet, wave) on the same bone names as the body.
 export const GESTURES = "/models/gestures.glb";
 
@@ -51,6 +52,11 @@ export type StageProps = {
   /** Turn on the y axis, in radians; negative faces the left of the screen. */
   facing?: number;
 };
+
+/** Phones and small screens: less to draw. */
+export function isLightDevice() {
+  return window.matchMedia("(max-width: 640px), (pointer: coarse)").matches;
+}
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -185,6 +191,12 @@ function Avatar({
     held.current = 0;
   }, [actions, gesture, cue, greetOnce, reduced]);
 
+  // Held still, the stage only draws when asked: enough frames for the light to bake and settle.
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (reduced) invalidate(10);
+  }, [reduced, facing, invalidate]);
+
   const yaw = useRef(0);
   const pitch = useRef(0);
   const turn = useMemo(() => ({ euler: new Euler(), q: new Quaternion() }), []);
@@ -193,8 +205,11 @@ function Avatar({
   useFrame((_, delta) => {
     const g = group.current;
     if (!g) return;
+    if (reduced) {
+      g.rotation.y = facing;
+      return;
+    }
     g.rotation.y = MathUtils.damp(g.rotation.y, facing, 4, delta);
-    if (reduced) return;
 
     // A finished one-off gesture blends back to idle.
     const idle = actions.idle;
@@ -252,12 +267,14 @@ export default function AvatarStage({ framing, ...avatar }: StageProps) {
   const { position, fov } = FRAMING[framing];
   const wrapper = useRef<HTMLDivElement>(null);
   const pointer = usePointerTarget(wrapper);
+  const still = useMemo(() => prefersReducedMotion(), []);
+  const light = useMemo(() => isLightDevice(), []);
   // Fade in once the model is in the scene; set on the DOM so the Canvas never re-renders.
   const onReady = useMemo(() => () => wrapper.current?.setAttribute("data-ready", ""), []);
 
   return (
     <div ref={wrapper} className="avatar-stage h-full w-full">
-      <Canvas camera={{ position: [...position], rotation: [0, 0, 0], fov }} dpr={[1, 2]} aria-hidden>
+      <Canvas camera={{ position: [...position], rotation: [0, 0, 0], fov }} dpr={light ? [1, 1.5] : [1, 2]} frameloop={still ? "demand" : "always"} aria-hidden>
         <Lighting />
         <Suspense fallback={null}>
           <Avatar {...avatar} pointer={pointer} onReady={onReady} />

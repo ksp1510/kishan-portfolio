@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/immutability -- three.js objects are mutable by design: the scene is driven by assignment, outside React state. */
 
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { useAnimations, useGLTF } from "@react-three/drei";
+import { PerformanceMonitor, useAnimations, useGLTF } from "@react-three/drei";
 import { type RefObject, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   type AnimationAction,
@@ -25,7 +25,7 @@ import {
   Vector3,
 } from "three";
 import { SkeletonUtils } from "three-stdlib";
-import { BODY, GESTURE_LENGTH, GESTURES, Lighting } from "./AvatarStage";
+import { BODY, GESTURE_LENGTH, GESTURES, isLightDevice, Lighting } from "./AvatarStage";
 import GuideBubble, { Close } from "./GuideBubble";
 import { useGuide } from "./GuideProvider";
 import { angleBetween, cameraLook, cameraPosition, FACE, newSwing, stepSwing, stepWalk, walkBlend } from "./roadMotion";
@@ -740,7 +740,7 @@ function CameraRig({ road, rig }: { road: Road; rig: RefObject<Rig> }) {
 
 /** Phones and small screens get a lighter road: fewer trees, smaller boards, lower resolution. */
 function useLight() {
-  return useMemo(() => window.matchMedia("(max-width: 640px), (pointer: coarse)").matches, []);
+  return useMemo(() => isLightDevice(), []);
 }
 
 function Scene({ curtain, onReady }: { curtain: RefObject<HTMLDivElement | null>; onReady: () => void }) {
@@ -774,7 +774,12 @@ export default function RoadTour() {
   const [ready, setReady] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const curtain = useRef<HTMLDivElement>(null);
-  const light = useMemo(() => window.matchMedia("(max-width: 640px), (pointer: coarse)").matches, []);
+  const light = useLight();
+  // Sharp to begin with; a device that cannot keep up (under 40 frames a second) gets fewer pixels, a
+  // step at a time, and keeps them, so the picture never flickers. Under 5 is a covered window, not a slow one.
+  const sharpest = Math.min(window.devicePixelRatio || 1, light ? 1.5 : 2);
+  const softest = Math.min(sharpest, light ? 0.75 : 1);
+  const [dpr, setDpr] = useState(sharpest);
   const onReady = useMemo(() => () => setReady(true), []);
 
   // While the road is open: the page behind stays still, focus stays here, and comes back after.
@@ -813,7 +818,8 @@ export default function RoadTour() {
       className="road-tour fixed inset-0 z-50 bg-background outline-none"
     >
       <SceneBoundary>
-        <Canvas camera={{ fov: 40, near: 0.1, far: 90, position: [0, 2.5, 6] }} dpr={light ? [1, 1.5] : [1, 2]} aria-hidden>
+        <Canvas camera={{ fov: 40, near: 0.1, far: 90, position: [0, 2.5, 6] }} dpr={dpr} aria-hidden>
+          <PerformanceMonitor onDecline={({ fps }) => fps > 5 && setDpr((now) => Math.max(softest, now - 0.25))} />
           <Suspense fallback={null}>
             <Scene curtain={curtain} onReady={onReady} />
           </Suspense>
