@@ -95,6 +95,8 @@ and `ui-monospace, monospace`. Mono is for dates and stamps only.
 
 - **His look is never changed:** the model's textures, materials, colours and proportions stay
   as modelled. Only light, shadow and motion are designed.
+- **Download:** the site loads `avatar.v1.glb`, a copy of `model.glb` with smaller texture files and
+  nothing else changed. `npm run model` makes it; a changed model gets a new version number.
 - **Light:** neutral white, local (no HDR download): the original ambient 0.6 and key light at
   (3, 5, 2), a faint neutral rim from behind, and studio light panels standing in for the old
   "studio" HDR. A soft contact shadow under his feet in the full framing.
@@ -107,7 +109,7 @@ and `ui-monospace, monospace`. Mono is for dates and stamps only.
 - **The one motion (Attentive):** his head follows the pointer, up to 20° sideways and 10° up or
   down, with 6° of upper-body turn, damped (settles in about 0.4s); back to the front when the
   pointer leaves, and never on touch.
-- **Reduced motion:** the idle pose is held still; no gestures, no following.
+- **Reduced motion:** the idle pose is held still, and drawn only when needed; no gestures, no following.
 
 ## The road tour (2026-12-13)
 
@@ -122,7 +124,8 @@ and `ui-monospace, monospace`. Mono is for dates and stamps only.
 - He turns before he sets off, walks at his stride speed (from walk.json) so his feet stay planted,
   eases in and out of each stop, turns to the visitor, gestures, and only then speaks; jumps of more than one stop cut
   behind a 450ms paper fade.
-- Phones: fewer trees, smaller boards, lower resolution, a wider lens in portrait.
+- Phones: fewer trees, smaller boards, lower resolution, a wider lens in portrait. Any device that
+  falls under 40 frames a second gets fewer pixels, a step at a time.
 
 ## Contact form
 

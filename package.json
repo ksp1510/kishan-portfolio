@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "model": "node scripts/model/shrink.mjs",
     "voice": "node --import ./scripts/voice/register.mjs scripts/voice/make.mjs"
   },
   "dependencies": {
