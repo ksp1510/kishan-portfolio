@@ -4,8 +4,9 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, useAnimations, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef } from "react";
-import { type AnimationAction, type Bone, Euler, type Group, LoopOnce, LoopRepeat, MathUtils, Quaternion } from "three";
+import { type Bone, Euler, type Group, LoopOnce, LoopRepeat, MathUtils, Quaternion } from "three";
 import { SkeletonUtils } from "three-stdlib";
+import { createBlend } from "./blend";
 import type { Gesture } from "./script";
 
 export const BODY = "/models/model.glb";
@@ -17,6 +18,12 @@ export const GESTURE_LENGTH: Record<Exclude<Gesture, "idle">, number> = { greet:
 /** Blend times from MASTER.md: a gesture comes in over 450ms and goes back to idle over 600ms. */
 const BLEND_IN = 0.45;
 const BLEND_OUT = 0.6;
+
+/** A second copy of each clip, so a gesture can blend into itself when it is asked for again. */
+const again = (name: string) => `${name}-again`;
+
+/** Whether he has greeted the visitor since the page loaded; the stage itself comes and goes. */
+let greeted = false;
 
 /** Attentive: how far the head (and a little of the upper body) turns toward the pointer. */
 const FOLLOW = {
@@ -38,6 +45,8 @@ export type StageProps = {
   gesture: Gesture;
   /** Change this to replay the gesture. */
   cue: number;
+  /** Greet only if he has not greeted since the page loaded; otherwise stay idle. */
+  greetOnce?: boolean;
   /** Turn on the y axis, in radians; negative faces the left of the screen. */
   facing?: number;
 };
@@ -98,6 +107,7 @@ function poseOffset(bone: Bone | undefined) {
 function Avatar({
   gesture,
   cue,
+  greetOnce = false,
   facing = 0,
   pointer,
   onReady,
@@ -114,10 +124,20 @@ function Avatar({
     return { head: poseOffset(find("Head")), spine: poseOffset(find("Spine2")) };
   }, [model]);
 
-  const { actions, mixer } = useAnimations(animations, group);
+  const clips = useMemo(
+    () => [
+      ...animations,
+      ...animations.map((clip) => {
+        const copy = clip.clone();
+        copy.name = again(clip.name);
+        return copy;
+      }),
+    ],
+    [animations],
+  );
+  const { actions, mixer } = useAnimations(clips, group);
 
-  /** The action that currently holds (or is blending to) full weight. */
-  const current = useRef<AnimationAction | null>(null);
+  const blend = useRef<ReturnType<typeof createBlend> | null>(null);
   /** The one-off gesture playing now, and for how long, to know when to blend back. */
   const playing = useRef<Exclude<Gesture, "idle"> | null>(null);
   const held = useRef(0);
@@ -128,7 +148,8 @@ function Avatar({
     const idle = actions.idle;
     if (!idle) return;
     idle.reset().setLoop(LoopRepeat, Infinity).play();
-    current.current = idle;
+    blend.current = createBlend(idle);
+    playing.current = null;
     if (reduced) {
       // Reduced motion: hold the idle pose still.
       mixer.update(0);
@@ -140,22 +161,27 @@ function Avatar({
   useEffect(() => {
     if (reduced) return;
     const idle = actions.idle;
-    const next = gesture === "idle" ? idle : actions[gesture];
-    const from = current.current;
-    if (!idle || !next || !from || next === from) return;
-
-    next.enabled = true;
-    if (next !== idle) {
-      next.reset();
-      next.setLoop(gesture === "wave" ? LoopRepeat : LoopOnce, gesture === "wave" ? Infinity : 1);
-      next.clampWhenFinished = true;
+    const b = blend.current;
+    if (!idle || !b) return;
+    if (gesture === "idle" || (gesture === "greet" && greetOnce && greeted)) {
+      b.to(idle, BLEND_OUT);
+      playing.current = null;
+      return;
     }
-    next.setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-    from.crossFadeTo(next, next === idle ? BLEND_OUT : BLEND_IN, false);
-    current.current = next;
-    playing.current = gesture === "idle" ? null : gesture;
+    // Asked again while it is still coming in: it is already doing that.
+    if (playing.current === gesture && held.current < BLEND_IN) return;
+    const first = actions[gesture];
+    const second = actions[again(gesture)];
+    if (!first || !second) return;
+    // Start whichever copy shows least, so rewinding it cannot be seen.
+    const next = b.weightOf(first) <= b.weightOf(second) ? first : second;
+    next.reset().setLoop(gesture === "wave" ? LoopRepeat : LoopOnce, gesture === "wave" ? Infinity : 1);
+    next.clampWhenFinished = true;
+    next.setEffectiveTimeScale(1).play();
+    b.to(next, BLEND_IN);
+    playing.current = gesture;
     held.current = 0;
-  }, [actions, gesture, cue, reduced]);
+  }, [actions, gesture, cue, greetOnce, reduced]);
 
   const yaw = useRef(0);
   const pitch = useRef(0);
@@ -170,18 +196,16 @@ function Avatar({
 
     // A finished one-off gesture blends back to idle.
     const idle = actions.idle;
-    const now = current.current;
     const name = playing.current;
-    if (idle && now && name && now !== idle) {
+    if (idle && name) {
       held.current += delta;
+      if (name === "greet" && held.current >= BLEND_IN) greeted = true;
       if (held.current >= GESTURE_LENGTH[name]) {
-        idle.enabled = true;
-        idle.setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-        now.crossFadeTo(idle, BLEND_OUT, false);
-        current.current = idle;
+        blend.current?.to(idle, BLEND_OUT);
         playing.current = null;
       }
     }
+    blend.current?.update(delta);
 
     // Attentive: the head, and a little of the upper body, turn toward the pointer.
     const p = pointer.current;

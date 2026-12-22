@@ -31,7 +31,7 @@ export default function HeroGuide() {
       </div>
       <div ref={slot} className="relative -mt-2 h-[360px] w-[280px] sm:h-[420px] sm:w-[320px]">
         <div className="relative h-full w-full">
-          {heroVisible && !road && <Stage framing="full" gesture={heroGesture} cue={step === null ? 0 : cue} />}
+          {heroVisible && !road && <Stage framing="full" gesture={heroGesture} cue={step === null ? 0 : cue} greetOnce={step === null} />}
         </div>
       </div>
     </div>

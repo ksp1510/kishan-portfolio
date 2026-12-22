@@ -100,7 +100,8 @@ and `ui-monospace, monospace`. Mono is for dates and stamps only.
   "studio" HDR. A soft contact shadow under his feet in the full framing.
 - **Entrance:** fades in over 260ms once the model is in the scene (`.avatar-stage`).
 - **Gestures:** cross-fade in over 450ms, back to idle over 600ms when they finish; idle starts
-  once and never restarts, so weights always add up to one.
+  once and never restarts, and weights always add up to one, also when a gesture is cut short or
+  repeated (`blend.ts`). The hero greeting plays once per page load.
 - **The one motion (Attentive):** his head follows the pointer, up to 20° sideways and 10° up or
   down, with 6° of upper-body turn, damped (settles in about 0.4s); back to the front when the
   pointer leaves, and never on touch.

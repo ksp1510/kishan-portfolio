@@ -561,11 +561,13 @@ function Walker({ road, rig, curtain, onReady }: { road: Road; rig: RefObject<Ri
         // He has reached the sign: a gesture, then the words.
         const name = tour[step].gesture;
         const next = name === "idle" ? null : actions[name];
+        // Next then straight Back: he is still making this gesture, so let it run on, not restart.
+        const running = next !== null && next === st.gesture && st.gestureWeight > 0.05;
         if (st.gesture && st.gesture !== next) st.gesture.stop();
         st.gesture = next ?? null;
         st.gestureName = name;
-        st.gestureTime = 0;
-        if (next) {
+        if (!running) st.gestureTime = 0;
+        if (next && !running) {
           next.reset().setLoop(name === "wave" ? LoopRepeat : LoopOnce, name === "wave" ? Infinity : 1);
           next.clampWhenFinished = true;
           next.setEffectiveWeight(st.gestureWeight).play();
