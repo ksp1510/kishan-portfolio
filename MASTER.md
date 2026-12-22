@@ -116,8 +116,11 @@ and `ui-monospace, monospace`. Mono is for dates and stamps only.
 - One signboard per stop, painted as a ledger page (number, heading, ruled rows, dates, stamps)
   from content.ts in the page's own fonts; boards are paper and ink in both themes.
 - Ground and road are flat, unlit page colours; fog fades the road into the page colour.
-- He walks at his stride speed (from walk.json) so his feet stay planted, eases in and out of
-  each stop, turns to the visitor, gestures, and only then speaks; jumps of more than one stop cut
+- Depth without movement: soft painted shadows under him, the trees and the signs, and two rows of
+  low, still hills on the horizon, rising out of the page colour.
+- The camera follows behind him, walking on or back, and swings round him in an arc, starting and ending gently (`roadMotion.ts`).
+- He turns before he sets off, walks at his stride speed (from walk.json) so his feet stay planted,
+  eases in and out of each stop, turns to the visitor, gestures, and only then speaks; jumps of more than one stop cut
   behind a 450ms paper fade.
 - Phones: fewer trees, smaller boards, lower resolution, a wider lens in portrait.
 

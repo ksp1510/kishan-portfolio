@@ -28,6 +28,7 @@ import { SkeletonUtils } from "three-stdlib";
 import { BODY, GESTURE_LENGTH, GESTURES, Lighting } from "./AvatarStage";
 import GuideBubble, { Close } from "./GuideBubble";
 import { useGuide } from "./GuideProvider";
+import { angleBetween, cameraLook, cameraPosition, FACE, newSwing, stepSwing, stepWalk, walkBlend } from "./roadMotion";
 import { type Sign, tour } from "./script";
 import { SceneBoundary } from "./Stage";
 
@@ -43,8 +44,6 @@ const LEAD_IN = 5; // he walks this far to reach the first sign
 const ROAD_WIDTH = 2.6;
 const SIGN_OFFSET = 2.6; // from the centre line to the sign
 const STAND_BEFORE = 1.1; // he stops this far before the sign, so both stay in view
-const ACCEL = 1.8; // m/s², starting off
-const DECEL = 1.5; // m/s², slowing to a stop
 const UP = new Vector3(0, 1, 0);
 
 /** Paper and ink for the signboards: the same in both themes, like real painted boards. */
@@ -116,6 +115,14 @@ function buildRoad(count: number) {
     for (const far of [1, 1.55]) {
       const camera = stand.point.clone().addScaledVector(stand.side, -sign.hand * 3.9 * far).addScaledVector(stand.tangent, 2.6 * far);
       sightlines.push([camera, sign.position], [camera, stand.point]);
+    }
+    // And the way the camera swings round him between the two, whether he walks on or back.
+    for (const portrait of [false, true]) {
+      const at = { position: stand.point, tangent: stand.tangent, side: stand.side };
+      for (const behind of [0, Math.PI]) {
+        const place = (k: number) => cameraPosition(at, sign.hand, MathUtils.lerp(behind, FACE.angle, k), k, portrait, new Vector3());
+        for (let i = 0; i < 8; i++) sightlines.push([place(i / 8), place((i + 1) / 8)]);
+      }
     }
   });
 
@@ -210,8 +217,100 @@ function RoadSurface({ road, theme }: { road: Road; theme: Theme }) {
   );
 }
 
+/** A soft round shadow, painted once: cheaper than real shadows, and kind to phones. */
+function useBlobTexture() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const c = canvas.getContext("2d")!;
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, "rgba(0,0,0,0.42)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+    return new CanvasTexture(canvas);
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return texture;
+}
+
+type Shadow = { x: number; z: number; width: number; depth: number; turn: number };
+
+/** Still shadows on the ground, all in one draw, so trees and signs stand on it instead of floating. */
+function GroundShadows({ shadows, blob }: { shadows: Shadow[]; blob: CanvasTexture }) {
+  const mesh = useRef<InstancedMesh>(null);
+  useEffect(() => {
+    const o = new Object3D();
+    o.rotation.order = "YXZ";
+    shadows.forEach((s, i) => {
+      o.position.set(s.x, 0.003, s.z);
+      o.rotation.set(-Math.PI / 2, s.turn, 0);
+      o.scale.set(s.width, s.depth, 1);
+      o.updateMatrix();
+      mesh.current?.setMatrixAt(i, o.matrix);
+    });
+    if (!mesh.current) return;
+    mesh.current.instanceMatrix.needsUpdate = true;
+    mesh.current.computeBoundingSphere();
+  }, [shadows]);
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, shadows.length]}>
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial map={blob} transparent depthWrite={false} />
+    </instancedMesh>
+  );
+}
+
+/** Two rows of low hills on the horizon, rising out of the page colour. They stay as far away as ever, and still. */
+function Hills({ theme }: { theme: Theme }) {
+  const group = useRef<Group>(null);
+  const geometry = useMemo(() => {
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const indices: number[] = [];
+    const mist = new Color(theme.background);
+    const rows = [
+      { radius: 80, height: 7, waves: [5, 11], shade: 0.35 },
+      { radius: 74, height: 4, waves: [7, 16], shade: 0.65 },
+    ];
+    const around = 160;
+    for (const { radius, height, waves, shade } of rows) {
+      const top = mist.clone().lerp(new Color(theme.road), shade);
+      const base = positions.length / 3;
+      for (let i = 0; i <= around; i++) {
+        const a = (i / around) * Math.PI * 2;
+        const y = height * (0.55 + 0.28 * Math.sin(a * waves[0] + radius) + 0.17 * Math.sin(a * waves[1]));
+        const x = Math.sin(a) * radius;
+        const z = Math.cos(a) * radius;
+        positions.push(x, 0, z, x, y, z);
+        colors.push(mist.r, mist.g, mist.b, top.r, top.g, top.b);
+        if (i < around) {
+          const k = base + i * 2;
+          indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+        }
+      }
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    g.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    g.setIndex(indices);
+    return g;
+  }, [theme]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useFrame(({ camera }) => {
+    group.current?.position.set(camera.position.x, 0, camera.position.z);
+  });
+  return (
+    <group ref={group}>
+      <mesh geometry={geometry} frustumCulled={false} renderOrder={-1}>
+        <meshBasicMaterial vertexColors toneMapped={false} fog={false} side={DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
 /** Round trees on both sides, kept clear of the road and the signs. */
-function Trees({ road, theme, light }: { road: Road; theme: Theme; light: boolean }) {
+function Trees({ road, theme, light, blob }: { road: Road; theme: Theme; light: boolean; blob: CanvasTexture }) {
   const trunks = useRef<InstancedMesh>(null);
   const crowns = useRef<InstancedMesh>(null);
   const spots = useMemo(() => {
@@ -237,6 +336,14 @@ function Trees({ road, theme, light }: { road: Road; theme: Theme; light: boolea
     return list;
   }, [road, light]);
 
+  const shadows = useMemo(
+    () => [
+      ...spots.map((t) => ({ x: t.x, z: t.z, width: 2.1 * t.scale, depth: 2.1 * t.scale, turn: 0 })),
+      ...road.signs.map((g) => ({ x: g.position.x, z: g.position.z, width: 3.2, depth: 1.1, turn: g.rotationY })),
+    ],
+    [spots, road],
+  );
+
   useEffect(() => {
     const o = new Object3D();
     spots.forEach((spot, i) => {
@@ -255,6 +362,7 @@ function Trees({ road, theme, light }: { road: Road; theme: Theme; light: boolea
 
   return (
     <>
+      <GroundShadows shadows={shadows} blob={blob} />
       <instancedMesh ref={trunks} args={[undefined, undefined, spots.length]}>
         <cylinderGeometry args={[0.07, 0.1, 0.9, 6]} />
         <meshStandardMaterial color={theme.trunk} roughness={1} />
@@ -448,37 +556,16 @@ function Signboards({ road, onPick }: { road: Road; onPick: (index: number) => v
   );
 }
 
-/** A soft round shadow that follows him: cheaper than real shadows, and kind to phones. */
-function useBlobTexture() {
-  return useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
-    const c = canvas.getContext("2d")!;
-    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, "rgba(0,0,0,0.42)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-    return new CanvasTexture(canvas);
-  }, []);
-}
-
 /** What the walker shares with the camera each frame. */
-type Rig = { position: Vector3; tangent: Vector3; side: Vector3; talking: boolean; stop: number; snap: boolean };
+type Rig = { position: Vector3; tangent: Vector3; side: Vector3; talking: boolean; back: boolean; stop: number; snap: boolean };
 
-function dampAngle(from: number, to: number, lambda: number, dt: number) {
-  const d = ((((to - from + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
-  return from + d * (1 - Math.exp(-lambda * dt));
-}
-
-function Walker({ road, rig, curtain, onReady }: { road: Road; rig: RefObject<Rig>; curtain: RefObject<HTMLDivElement | null>; onReady: () => void }) {
+function Walker({ road, rig, curtain, blob, onReady }: { road: Road; blob: CanvasTexture; rig: RefObject<Rig>; curtain: RefObject<HTMLDivElement | null>; onReady: () => void }) {
   const { step, markArrived } = useGuide();
   const group = useRef<Group>(null);
   const shadow = useRef<Group>(null);
   const body = useGLTF(BODY);
   const { animations } = useGLTF(GESTURES);
   const walkJson = useLoader(FileLoader, WALK) as string;
-  const blob = useBlobTexture();
 
   const { clips, strideSpeed } = useMemo(() => {
     const data = JSON.parse(walkJson);
@@ -506,12 +593,13 @@ function Walker({ road, rig, curtain, onReady }: { road: Road; rig: RefObject<Ri
     gestureName: "",
     gestureTime: 0,
     gestureWeight: 0,
+    walkWeight: 0,
     first: true,
   });
   const point = useMemo(() => new Vector3(), []);
   const tangent = useMemo(() => new Vector3(), []);
   const side = useMemo(() => new Vector3(), []);
-  const toCamera = useMemo(() => new Vector3(), []);
+  const visitor = useMemo(() => new Vector3(), []);
 
   useEffect(() => {
     const idle = actions.idle;
@@ -522,7 +610,7 @@ function Walker({ road, rig, curtain, onReady }: { road: Road; rig: RefObject<Ri
     onReady();
   }, [actions, onReady]);
 
-  useFrame(({ camera }, rawDelta) => {
+  useFrame(({ size }, rawDelta) => {
     const g = group.current;
     const idle = actions.idle;
     const walk = actions.walk;
@@ -545,17 +633,9 @@ function Walker({ road, rig, curtain, onReady }: { road: Road; rig: RefObject<Ri
       st.arrivedAt = -1;
     }
 
-    const target = road.standAt[step];
-    const dist = target - st.s;
-    const away = Math.abs(dist);
-    const moving = away > 0.01;
-    if (moving) {
-      const brake = Math.sqrt(2 * DECEL * away);
-      st.v = Math.max(0.3, Math.min(speed, st.v + ACCEL * dt, brake));
-      st.s += Math.sign(dist) * Math.min(away, st.v * dt);
-    } else {
-      st.s = target;
-      st.v = 0;
+    road.frame(st.s, point, tangent, side);
+    const there = stepWalk(st, road.standAt[step], Math.atan2(tangent.x, tangent.z), speed, dt);
+    if (there) {
       if (st.arrivedAt !== step) {
         st.arrivedAt = step;
         // He has reached the sign: a gesture, then the words.
@@ -577,35 +657,38 @@ function Walker({ road, rig, curtain, onReady }: { road: Road; rig: RefObject<Ri
     }
 
     // Blend: walking in proportion to his speed, the gesture while he talks, idle for the rest.
-    const walkWeight = st.v / speed;
-    const talking = !moving;
+    const { weight: walkWeight, timeScale } = walkBlend(st.walkWeight, st.v, speed, dt);
+    st.walkWeight = r.snap ? 0 : walkWeight;
+    const talking = there;
     st.gestureTime += dt;
     const length = st.gestureName in GESTURE_LENGTH ? GESTURE_LENGTH[st.gestureName as keyof typeof GESTURE_LENGTH] : 0;
     const gestureTarget = talking && st.gesture && st.gestureTime < length ? 1 : 0;
     st.gestureWeight = MathUtils.damp(st.gestureWeight, gestureTarget, 5, dt);
-    const gw = Math.min(st.gestureWeight, 1 - walkWeight);
-    walk.setEffectiveWeight(walkWeight);
-    walk.setEffectiveTimeScale(MathUtils.lerp(0.55, 1, walkWeight));
+    const gw = Math.min(st.gestureWeight, 1 - st.walkWeight);
+    walk.setEffectiveWeight(st.walkWeight);
+    walk.setEffectiveTimeScale(timeScale);
     st.gesture?.setEffectiveWeight(gw);
-    idle.setEffectiveWeight(Math.max(0, 1 - walkWeight - gw));
+    idle.setEffectiveWeight(Math.max(0, 1 - st.walkWeight - gw));
 
-    // Where he is, and which way he faces: along the road while walking, to the visitor while talking.
+    // Where he is. He faces along the road while walking (stepWalk), and the visitor while talking:
+    // where the camera will stand, not where it is, so he does not chase it round.
     road.frame(st.s, point, tangent, side);
     g.position.copy(point);
-    let heading: number;
     if (talking) {
-      toCamera.copy(camera.position).sub(point);
-      heading = Math.atan2(toCamera.x, toCamera.z);
-    } else {
-      heading = Math.atan2(tangent.x * Math.sign(dist), tangent.z * Math.sign(dist));
+      cameraPosition({ position: point, tangent, side }, road.signs[step].hand, FACE.angle, 1, size.width < size.height, visitor).sub(point);
+      const turn = angleBetween(st.heading, Math.atan2(visitor.x, visitor.z));
+      st.heading += r.snap ? turn : turn * (1 - Math.exp(-3 * dt));
+    } else if (r.snap) {
+      st.heading = Math.atan2(tangent.x, tangent.z);
     }
-    st.heading = r.snap ? heading : dampAngle(st.heading, heading, talking ? 3 : 6, dt);
     g.rotation.y = st.heading;
     shadow.current?.position.set(point.x, 0.02, point.z);
 
     r.position.copy(point);
     r.tangent.copy(tangent);
     r.side.copy(side);
+    // Which way he sets off; turning round half way does not send the camera round again.
+    if (r.talking && !talking) r.back = road.standAt[step] < st.s;
     r.talking = talking;
     r.stop = step;
   });
@@ -629,51 +712,28 @@ function Walker({ road, rig, curtain, onReady }: { road: Road; rig: RefObject<Ri
 function CameraRig({ road, rig }: { road: Road; rig: RefObject<Rig> }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
-  const want = useMemo(() => ({ position: new Vector3(), look: new Vector3() }), []);
   const look = useMemo(() => new Vector3(), []);
-  const sign = useMemo(() => new Vector3(), []);
+  /** How far round the camera is, and the sign it swings to: kept until he talks at another. */
+  const swing = useRef({ ...newSwing(), stop: 0 });
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 1 / 20);
     const r = rig.current;
+    const sw = swing.current;
     const portrait = size.width < size.height;
-    const far = portrait ? 1.55 : 1;
     const fov = portrait ? 58 : 40;
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
 
-    if (r.talking) {
-      const s = road.signs[r.stop];
-      sign.copy(s.centre);
-      // From across the road, a little ahead: him in front, his sign beside and behind him.
-      want.position
-        .copy(r.position)
-        .addScaledVector(r.side, -s.hand * 3.9 * far)
-        .addScaledVector(r.tangent, 2.6 * far)
-        .addScaledVector(UP, 1.55);
-      want.look.copy(r.position).addScaledVector(UP, 1.35).lerp(sign, 0.5);
-      if (portrait) want.look.y -= 0.35; // room for the speech bubble below
-    } else {
-      want.position.copy(r.position).addScaledVector(r.tangent, -5 * far).addScaledVector(UP, 2.5);
-      want.look.copy(r.position).addScaledVector(r.tangent, 3.5).addScaledVector(UP, 1.1);
-    }
+    if (r.talking || r.snap) sw.stop = r.stop;
+    stepSwing(sw, r.talking, r.back, r.snap, dt);
+    r.snap = false;
 
-    if (r.snap) {
-      camera.position.copy(want.position);
-      look.copy(want.look);
-      r.snap = false;
-    } else {
-      const lambda = r.talking ? 1.8 : 2.6;
-      camera.position.x = MathUtils.damp(camera.position.x, want.position.x, lambda, dt);
-      camera.position.y = MathUtils.damp(camera.position.y, want.position.y, lambda, dt);
-      camera.position.z = MathUtils.damp(camera.position.z, want.position.z, lambda, dt);
-      look.x = MathUtils.damp(look.x, want.look.x, lambda * 1.3, dt);
-      look.y = MathUtils.damp(look.y, want.look.y, lambda * 1.3, dt);
-      look.z = MathUtils.damp(look.z, want.look.z, lambda * 1.3, dt);
-    }
-    camera.lookAt(look);
+    const sign = road.signs[sw.stop];
+    cameraPosition(r, sign.hand, sw.angle.at, sw.face.at, portrait, camera.position);
+    camera.lookAt(cameraLook(r, sign.centre, sw.angle.at, sw.face.at, portrait, look));
   });
   return null;
 }
@@ -688,7 +748,8 @@ function Scene({ curtain, onReady }: { curtain: RefObject<HTMLDivElement | null>
   const light = useLight();
   const theme = useMemo(() => readTheme(), []);
   const road = useMemo(() => buildRoad(tour.length), []);
-  const rig = useRef<Rig>({ position: new Vector3(), tangent: new Vector3(0, 0, -1), side: new Vector3(1, 0, 0), talking: false, stop: 0, snap: true });
+  const rig = useRef<Rig>({ position: new Vector3(), tangent: new Vector3(0, 0, -1), side: new Vector3(1, 0, 0), talking: false, back: false, stop: 0, snap: true });
+  const blob = useBlobTexture();
   const background = useMemo(() => new Color(theme.background), [theme]);
 
   return (
@@ -697,10 +758,11 @@ function Scene({ curtain, onReady }: { curtain: RefObject<HTMLDivElement | null>
       <fog attach="fog" args={[theme.background, 14, light ? 34 : 44]} />
       <Lighting />
       <RoadSurface road={road} theme={theme} />
-      <Trees road={road} theme={theme} light={light} />
+      <Trees road={road} theme={theme} light={light} blob={blob} />
+      <Hills theme={theme} />
       <Signboards road={road} onPick={goTo} />
       <Suspense fallback={null}>
-        <Walker road={road} rig={rig} curtain={curtain} onReady={onReady} />
+        <Walker road={road} rig={rig} curtain={curtain} blob={blob} onReady={onReady} />
       </Suspense>
       <CameraRig road={road} rig={rig} />
     </>
